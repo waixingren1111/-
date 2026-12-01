@@ -43,6 +43,7 @@ function App() {
   const [allWelfareRequests, setAllWelfareRequests] = useState([])
   const [allLedger, setAllLedger] = useState([])
   const [allGames, setAllGames] = useState([])
+  const [allRake, setAllRake] = useState([])
   const [requestType, setRequestType] = useState('credit')
   const [requestAmount, setRequestAmount] = useState('')
   const [requestNote, setRequestNote] = useState('')
@@ -86,11 +87,12 @@ function App() {
           supabase.from('welfare_requests').select('*').order('created_at', { ascending: false }),
           supabase.from('point_ledger').select('*').order('created_at', { ascending: false }),
           supabase.from('game_records').select('*').order('created_at', { ascending: false }),
+          supabase.from('game_house_rake').select('*').order('created_at', { ascending: false }),
         ])
         const error = results.find((r) => r.error)?.error
         if (error) throw error
-        const [p, w, pr, wr, l, g] = results.map((r) => r.data || [])
-        setPlayers(p); setAllWallets(w); setAllPointRequests(pr); setAllWelfareRequests(wr); setAllLedger(l); setAllGames(g)
+        const [p, w, pr, wr, l, g, rake] = results.map((r) => r.data || [])
+        setPlayers(p); setAllWallets(w); setAllPointRequests(pr); setAllWelfareRequests(wr); setAllLedger(l); setAllGames(g); setAllRake(rake)
       } else {
         const results = await Promise.all([
           supabase.from('player_wallets').select('balance,updated_at').eq('user_id', user.id).maybeSingle(),
@@ -226,6 +228,7 @@ function App() {
                 <div className="stat-card"><ClipboardList /><span>待审核上/下分</span><b>{pendingPoint.length}</b></div>
                 <div className="stat-card"><Gift /><span>待审核福利</span><b>{pendingWelfare.length}</b></div>
                 <div className="stat-card"><TrendingUp /><span>游戏记录</span><b>{allGames.length}</b></div>
+                <div className="stat-card"><Coins /><span>后台抽水累计</span><b>{fmt(allRake.reduce((sum, row) => sum + Number(row.amount || 0), 0))}</b></div>
               </div>
               <section className="panel">
                 <div className="panel-heading"><h2><Users size={19} />玩家总表</h2><span>{players.length} 位玩家</span></div>
