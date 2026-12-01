@@ -1,0 +1,57 @@
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700;800;900&display=swap');
+
+:root{font-family:'Noto Sans SC',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#4a3027;background:#fff8ed;font-synthesis:none;text-rendering:optimizeLegibility}
+*{box-sizing:border-box}
+body{margin:0;min-width:320px;min-height:100vh}
+button,input{font:inherit}
+button{cursor:pointer}
+.login-shell,.game-shell{position:relative;isolation:isolate;min-height:100svh;overflow:hidden;background:radial-gradient(ellipse at 53% 36%,#fffefa 0%,#fff8ed 54%,#ffedcf 100%)}
+.login-shell{padding:90px 7.2% 270px}
+.top-art{position:absolute;z-index:-1;left:-12%;right:-12%;top:-105px;height:260px;border-radius:0 0 52% 44%;background:linear-gradient(155deg,#f20d0d 0%,#ff3b1f 55%,#ffb05d 100%);transform:rotate(-5deg);box-shadow:0 14px 30px #ed4b2520}
+.top-art:before,.top-art:after{content:"";position:absolute;inset:35px -20px 0;border-radius:50%;border-top:24px solid #ff8c53;transform:rotate(-7deg);opacity:.75}
+.top-art:after{inset:75px -30px 0;border-top-width:16px;border-color:#ffd38c}
+.admin-entry{position:absolute;right:7%;top:28px;border:0;background:transparent;color:#72584c;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600}
+.chevron{font-size:26px;line-height:14px}
+.brand{display:flex;align-items:center;flex-direction:column;text-align:center;margin:6px auto 40px;position:relative}
+.app-mark{width:148px;height:148px;object-fit:contain;filter:drop-shadow(0 10px 12px #bd271d30)}
+.brand h1{font-size:48px;line-height:1.12;margin:10px 0 0;font-weight:900;letter-spacing:7px;color:#df1714;text-shadow:0 2px 0 #ffcc79}
+.brand-swish{width:160px;height:9px;margin-top:5px;background:linear-gradient(90deg,transparent,#f7b63c,#ffdf91,transparent);transform:skewX(-32deg)}
+.brand p{margin:10px 0 0;font-size:12px;color:#d79a43;letter-spacing:3px}
+.auth-form{position:relative;z-index:2;width:100%;max-width:540px;margin:0 auto;display:flex;flex-direction:column;gap:22px}
+.field{height:62px;border:1.5px solid #e4d9ca;border-radius:36px;background:#fffaf3bd;display:flex;align-items:center;padding:0 21px;gap:15px;color:#92877e;box-shadow:inset 0 1px 2px #8d4d1910}
+.field:focus-within{border-color:#f4a54a;box-shadow:0 0 0 3px #f6bc6330}
+.field input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#50372c;font-size:18px}
+.field input::placeholder{color:#b7ada4}
+.visibility{border:0;background:transparent;color:#8d827a;padding:4px;display:grid;place-items:center}
+.primary-button,.secondary-button{height:62px;border-radius:36px;font-size:25px;font-weight:800;letter-spacing:5px}
+.primary-button{margin-top:8px;border:0;color:#fff;background:linear-gradient(180deg,#ff4c30 0%,#ec1519 65%,#d90916 100%);box-shadow:0 5px 10px #c21d1d24}
+.primary-button:disabled{opacity:.65;cursor:wait}
+.secondary-button{border:1.8px solid #e31b24;color:#d91920;background:#fff9f1d9}
+.form-message{margin:-8px 8px 0;color:#a83b23;font-size:13px;line-height:1.6}
+.auth-hint{text-align:center;margin:0;color:#b69b7d;font-size:11px}
+.treasure-scene{position:absolute;z-index:-1;left:0;right:0;bottom:-6px;height:260px;background:linear-gradient(180deg,transparent 0%,#ffedc7 100%);overflow:hidden}
+.treasure-scene:before,.treasure-scene:after{content:"";position:absolute;bottom:-110px;width:120%;height:190px;border-radius:50% 50% 0 0;background:linear-gradient(180deg,#ffbd75,#ff6040 55%,#e91b1b);box-shadow:0 -12px 0 #ffdf9c;left:-15%;transform:rotate(-8deg)}
+.treasure-scene:after{left:35%;bottom:-125px;transform:rotate(8deg);background:linear-gradient(180deg,#ffdf9b,#ff6242 60%,#e9161c)}
+.chest-body{position:absolute;width:210px;height:90px;left:50%;bottom:27px;transform:translateX(-50%);border:9px solid #ffbd42;border-radius:10px 10px 25px 25px;background:linear-gradient(90deg,#c91615,#ff4a1e 40%,#d51b16);box-shadow:0 9px 0 #b92718,0 12px 18px #9c431d38}
+.chest-body:before{content:"";position:absolute;left:-14px;right:-14px;top:-13px;height:16px;border-radius:9px;background:linear-gradient(#fff0a4,#ffb32d);border:2px solid #ffd66b}
+.chest-lid{position:absolute;width:205px;height:49px;left:50%;bottom:116px;transform:translateX(-50%) rotate(-3deg);border:9px solid #ffbd42;border-radius:20px 20px 6px 6px;background:linear-gradient(90deg,#d51b16,#ff571f,#d51b16);box-shadow:0 -5px 0 #ffdf85}
+.chest-lock{position:absolute;width:34px;height:38px;left:50%;top:-4px;transform:translateX(-50%);border:5px solid #ffcf55;border-radius:7px 7px 12px 12px;background:#e62b17}
+.coin{position:absolute;z-index:1;width:34px;height:34px;border:4px solid #ffd45b;border-radius:50%;background:linear-gradient(135deg,#fff4a8,#ffae20);color:#e98a10;font-weight:900;text-align:center;line-height:26px;box-shadow:0 4px 0 #db781b;transform:rotate(-20deg)}
+.coin-one{left:16%;bottom:94px}.coin-two{right:21%;bottom:145px;transform:rotate(22deg)}.coin-three{right:11%;bottom:55px;width:25px;height:25px;font-size:12px;line-height:18px}
+.cloud{position:absolute;bottom:0;width:100px;height:60px;border-radius:60px 60px 0 0;background:#fff0ce;opacity:.9}
+.cloud-left{left:-25px}.cloud-right{right:-20px}
+.config-note{position:absolute;bottom:6px;left:0;right:0;text-align:center;font-size:10px;color:#9d866f}
+.game-shell{padding:26px 7%;background:radial-gradient(ellipse at 50% 38%,#fffef8,#fff0d4 85%)}
+.game-topbar{display:flex;justify-content:space-between;align-items:center}
+.game-topbar .app-mark{width:62px;height:62px}
+.logout{display:flex;align-items:center;gap:7px;border:1px solid #f1d5b7;border-radius:22px;padding:9px 14px;background:#fff9ef;color:#92553a}
+.welcome-card{position:relative;z-index:1;max-width:520px;margin:9vh auto 0;text-align:center;padding:42px 24px;border:1px solid #f6d8a4;border-radius:28px;background:#fffaf0d9;box-shadow:0 18px 55px #a75c1712}
+.welcome-icon{width:62px;height:62px;border-radius:20px;margin:0 auto 14px;display:grid;place-items:center;color:#fff4c4;background:linear-gradient(145deg,#ffbd43,#e51b18)}
+.eyebrow{color:#d69a4b;font-size:11px;letter-spacing:4px;font-weight:700}
+.welcome-card h1{margin:0;color:#d91c18;font-size:52px;font-weight:900;letter-spacing:8px}
+.welcome-copy{color:#78523d;font-size:17px}
+.coming-soon{display:flex;justify-content:center;align-items:center;gap:10px;margin:28px 0 18px;padding:17px;border-radius:18px;color:#a54b1d;background:#fff0d4;font-weight:700}
+.muted{font-size:12px;color:#b49b80}
+.bottom-wave{position:absolute;z-index:-1;bottom:-90px;left:-10%;width:120%;height:220px;border-radius:50% 50% 0 0;background:linear-gradient(160deg,#ffcb7b,#ed2821)}
+@media(min-width:700px){.login-shell{padding-top:92px}.brand{margin-bottom:48px}.app-mark{width:160px;height:160px}.auth-form{gap:24px}.field{height:66px}.primary-button,.secondary-button{height:66px}.treasure-scene{height:300px}}
+@media(max-height:760px){.login-shell{padding-top:76px;padding-bottom:190px}.brand{margin-bottom:24px}.app-mark{width:112px;height:112px}.brand h1{font-size:40px}.treasure-scene{height:190px}.chest-body{bottom:16px}.chest-lid{bottom:100px}}
