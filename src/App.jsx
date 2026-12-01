@@ -275,7 +275,7 @@ function App() {
               </section>
             </>
           ) : !isAdmin && playerView === 'room' && selectedRoom ? (
-            <GameTable room={selectedRoom} onBack={() => { setSelectedRoom(null); setPlayerView('lobby') }} />
+            <GameTable room={selectedRoom} initialBalance={wallet?.balance ?? 0} onSettled={loadDashboard} onBack={() => { loadDashboard(); setSelectedRoom(null); setPlayerView('lobby') }} />
           ) : !isAdmin && playerView === 'lobby' ? (
             <section className="lobby-shell">
               <div className="lobby-welcome"><span className="eyebrow">TREASURE HALL</span><h1>押宝 · 梦幻宝库</h1><p>好运开启，欢乐每一刻</p></div>
