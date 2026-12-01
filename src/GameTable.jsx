@@ -8,24 +8,39 @@ import { supabase } from './lib/supabase'
 const SIDE_ANGLE={front:0,right:Math.PI/2,back:Math.PI,left:-Math.PI/2}
 const SKIN='#c98f6b', COAT='#852c32'
 
-function Coin({position,delay,active,roundKey,result}) {
+function Coin({position,delay,active,roundKey,result,startElapsed=0}) {
  const body=useRef(), elapsed=useRef(0), launched=useRef(false)
  useEffect(()=>{
-  elapsed.current=0;launched.current=false
-  if(body.current){body.current.setBodyType(2,true);body.current.setTranslation({x:position[0],y:position[1],z:position[2]},true);body.current.setRotation({x:0,y:0,z:0,w:1},true);body.current.setLinvel({x:0,y:0,z:0},true);body.current.setAngvel({x:0,y:0,z:0},true)}
-  if(result!==undefined&&result!==null){
+  elapsed.current=Math.max(0,startElapsed);launched.current=false
+  if(body.current){
+   body.current.setBodyType(2,true)
+   body.current.setTranslation({x:position[0],y:position[1],z:position[2]},true)
+   body.current.setRotation({x:0,y:0,z:0,w:1},true)
+   body.current.setLinvel({x:0,y:0,z:0},true);body.current.setAngvel({x:0,y:0,z:0},true)
+  }
+  if(result!==undefined&&result!==null&&body.current){
    body.current.setRotation({x:result===1?Math.PI:0,y:0,z:0,w:1},true)
-   body.current.setAngvel({x:0,y:0,z:0},true)
-   body.current.setLinvel({x:0,y:0,z:0},true)
+   body.current.setAngvel({x:0,y:0,z:0},true);body.current.setLinvel({x:0,y:0,z:0},true)
   }
  },[roundKey,result])
  useFrame((_,dt)=>{
   if(!active||!body.current)return
   elapsed.current+=dt
   if(elapsed.current<delay)return
-  if(!launched.current){launched.current=true;body.current.setBodyType(0,true);body.current.setLinvel({x:(Math.random()-.5)*.18,y:1.25,z:(Math.random()-.5)*.18},true);body.current.setAngvel({x:0,y:30,z:0},true)}
   const t=elapsed.current-delay
   const speed=t<2.5?30:Math.max(1.1,30*Math.exp(-(t-2.5)*.24))
+  if(!launched.current){
+   launched.current=true
+   body.current.setBodyType(0,true)
+   if(t<.45){
+    body.current.setLinvel({x:(Math.random()-.5)*.18,y:1.25,z:(Math.random()-.5)*.18},true)
+   }else{
+    const angle=t<=2.5?30*t:30*2.5+30*(1-Math.exp(-.24*(t-2.5)))/.24
+    body.current.setTranslation({x:position[0],y:.045,z:position[2]},true)
+    body.current.setRotation({x:0,y:angle,z:0,w:1},true)
+    body.current.setLinvel({x:0,y:0,z:0},true)
+   }
+  }
   body.current.setAngvel({x:0,y:speed,z:0},true)
  })
  return <RigidBody ref={body} type="dynamic" colliders="cuboid" position={position} friction={0.82} restitution={0.16} linearDamping={0.16} angularDamping={0.04}>
@@ -95,15 +110,15 @@ function Table() {
  </group>
 }
 
-function Scene({phase,resetKey,side,round}) {
+function Scene({phase,resetKey,side,round,startElapsed=0}) {
  const angles=SIDE_ANGLE, angle=angles[side]
  return <Canvas shadows dpr={[1,1.6]} camera={{position:[0,5.4,10],fov:38}}>
   <color attach="background" args={['#f4e8d3']}/><ambientLight intensity={.72}/><directionalLight position={[3,8,5]} intensity={2.1} castShadow shadow-mapSize={[1536,1536]}/><Environment preset="apartment"/>
   <Physics gravity={[0,-9.81,0]}>
    <Table/>
    <RigidBody type="fixed" colliders={false}><CuboidCollider args={[3.4,.08,2.15]} position={[0,-.02,0]}/></RigidBody>
-   <Coin key={'coin1-'+resetKey} position={[-.48,.17,.05]} active={phase==='spin'||phase==='reach'||phase==='lift'||phase==='cover'||phase==='done'} delay={0} roundKey={resetKey} result={phase==='uncover'||phase==='revealed'?round?.coin_one:null}/>
-   <Coin key={'coin2-'+resetKey} position={[.48,.17,.05]} active={phase==='spin'||phase==='reach'||phase==='lift'||phase==='cover'||phase==='done'} delay={1.05} roundKey={resetKey} result={phase==='uncover'||phase==='revealed'?round?.coin_two:null}/>
+   <Coin key={'coin1-'+resetKey} position={[-.48,.17,.05]} active={phase==='spin'||phase==='reach'||phase==='lift'||phase==='cover'||phase==='done'} delay={0} roundKey={resetKey} result={phase==='uncover'||phase==='revealed'?round?.coin_one:null} startElapsed={startElapsed}/>
+   <Coin key={'coin2-'+resetKey} position={[.48,.17,.05]} active={phase==='spin'||phase==='reach'||phase==='lift'||phase==='cover'||phase==='done'} delay={1.05} roundKey={resetKey} result={phase==='uncover'||phase==='revealed'?round?.coin_two:null} startElapsed={startElapsed}/>
    <group rotation={[0,angle,0]}>
     <Operator phase={phase} side={side}/>
     <Bowl phase={phase} handSide={side==='left'?-1:1}/>
@@ -278,6 +293,7 @@ export default function GameTable({room,onBack,onSettled,initialBalance=0}) {
  const won=myBet&&myBet.choice===round?.outcome
  const personalNet=Number(myBet?.net_result||0)
  const isActive=['spin','reach','lift','cover','uncover'].includes(phase)
+ const animationElapsed=round?.started_at?Math.max(0,(Date.now()+serverOffsetMs-Date.parse(round.started_at))/1000):0
  return <section className="game-room">
   <header className="game-room-head">
    <button onClick={onBack} className="room-back">‹ 返回大厅</button>
@@ -285,7 +301,7 @@ export default function GameTable({room,onBack,onSettled,initialBalance=0}) {
    <span className="live-dot">多人共享局次</span>
   </header>
   <div className="game-stage">
-   <Scene phase={phase} resetKey={run} side={side} round={round}/>
+   <Scene phase={phase} resetKey={run} side={side} round={round} startElapsed={animationElapsed}/>
    <div className="view-switch" aria-label="选择操作员方位">
     {[['front','正面'],['right','右侧'],['back','背面'],['left','左侧']].map(([id,label])=>
      <button key={id} className={side===id?'chosen':''} onClick={()=>setSide(id)}>{label}</button>)}
