@@ -8,10 +8,10 @@
   "theme_color": "#df1714",
   "icons": [
     {
-      "src": "/bao-icon.svg",
+      "src": "/bao-icon.png",
       "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "type": "image/png",
+      "purpose": "any"
     }
   ]
 }
