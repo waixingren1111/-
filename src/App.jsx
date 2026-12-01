@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
-  Eye, EyeOff, LockKeyhole, ShieldUser, UserRound, Sparkles, Coins, LogOut,
+  Eye, EyeOff, LockKeyhole, Shield, UserRound, Sparkles, Coins, LogOut,
   Wallet, ArrowDownToLine, ArrowUpFromLine, Gift, History, RefreshCw, Check, X,
   ClipboardList, Users, TrendingUp, AlertCircle
 } from 'lucide-react'
@@ -212,7 +212,7 @@ function App() {
         <header className="dash-header">
           <div className="dash-brand"><TreasureMark /><div><b>押宝</b><small>好运开启 · 欢乐每一刻</small></div></div>
           <div className="dash-actions">
-            {isAdmin && <button className={adminView ? 'small-action active' : 'small-action'} onClick={() => setAdminView(!adminView)}><ShieldUser size={16} />{adminView ? '玩家钱包' : '管理后台'}</button>}
+            {isAdmin && <button className={adminView ? 'small-action active' : 'small-action'} onClick={() => setAdminView(!adminView)}><Shield size={16} />{adminView ? '玩家钱包' : '管理后台'}</button>}
             <button className="small-action" onClick={loadDashboard} disabled={loadingData}><RefreshCw size={16} />刷新</button>
             <button className="small-action" onClick={signOut}><LogOut size={16} />退出</button>
           </div>
@@ -222,7 +222,7 @@ function App() {
           {loadingData && <div className="loading-line">正在同步账户资料…</div>}
           {isAdmin && adminView ? (
             <>
-              <div className="dash-title-row"><div><span className="eyebrow">ADMIN CONTROL CENTER</span><h1>管理员后台</h1><p>管理玩家、积分申请、福利审核与游戏流水。</p></div><span className="admin-chip"><ShieldUser size={15} />管理员</span></div>
+              <div className="dash-title-row"><div><span className="eyebrow">ADMIN CONTROL CENTER</span><h1>管理员后台</h1><p>管理玩家、积分申请、福利审核与游戏流水。</p></div><span className="admin-chip"><Shield size={15} />管理员</span></div>
               <div className="stat-grid">
                 <div className="stat-card"><Users /><span>玩家总数</span><b>{players.length}</b></div>
                 <div className="stat-card"><ClipboardList /><span>待审核上/下分</span><b>{pendingPoint.length}</b></div>
@@ -292,7 +292,7 @@ function App() {
           ) : (
             <>
               <div className="wallet-nav"><button onClick={() => setPlayerView('lobby')}>‹ 返回游戏大厅</button></div>
-              <div className="dash-title-row"><div><span className="eyebrow">PLAYER WALLET</span><h1>欢迎回来，{profileName}</h1><p>在这里查看积分、提交申请和核对记录。</p></div>{isAdmin && <span className="admin-chip"><ShieldUser size={15}/>管理员账号</span>}</div>
+              <div className="dash-title-row"><div><span className="eyebrow">PLAYER WALLET</span><h1>欢迎回来，{profileName}</h1><p>在这里查看积分、提交申请和核对记录。</p></div>{isAdmin && <span className="admin-chip"><Shield size={15}/>管理员账号</span>}</div>
               <section className="wallet-hero">
                 <div className="wallet-label"><Wallet size={19}/>我的游戏积分</div>
                 <div className="wallet-balance">{fmt(balance)}</div>
