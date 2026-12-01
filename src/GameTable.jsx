@@ -8,12 +8,17 @@ import { supabase } from './lib/supabase'
 const SIDE_ANGLE={front:0,right:Math.PI/2,back:Math.PI,left:-Math.PI/2}
 const SKIN='#c98f6b', COAT='#852c32'
 
-function Coin({position,delay,active,roundKey}) {
+function Coin({position,delay,active,roundKey,result}) {
  const body=useRef(), elapsed=useRef(0), launched=useRef(false)
  useEffect(()=>{
   elapsed.current=0;launched.current=false
   if(body.current){body.current.setBodyType(2,true);body.current.setTranslation({x:position[0],y:position[1],z:position[2]},true);body.current.setRotation({x:0,y:0,z:0,w:1},true);body.current.setLinvel({x:0,y:0,z:0},true);body.current.setAngvel({x:0,y:0,z:0},true)}
- },[roundKey])
+  if(result!==undefined&&result!==null){
+   body.current.setRotation({x:result===1?Math.PI:0,y:0,z:0,w:1},true)
+   body.current.setAngvel({x:0,y:0,z:0},true)
+   body.current.setLinvel({x:0,y:0,z:0},true)
+  }
+ },[roundKey,result])
  useFrame((_,dt)=>{
   if(!active||!body.current)return
   elapsed.current+=dt
@@ -39,25 +44,21 @@ function Finger({x,thumb=false,grip}) {
 }
 
 function Bowl({phase,handSide}) {
- const ref=useRef(), progress=useRef(0)
- useEffect(()=>{progress.current=0},[phase])
+ const ref=useRef()
  useFrame((_,dt)=>{
   if(!ref.current)return
-  const target=phase==='ready'||phase==='spin'?0:phase==='reach'?0.08:phase==='lift'?0.24:phase==='cover'?1:1
-  progress.current=THREE.MathUtils.damp(progress.current,target,phase==='cover'?1.7:3.2,dt)
-  // Local bowl coordinates travel from the operator's right hand to the exact table centre.
-  const start=new THREE.Vector3(.70,.64,-2.01)
-  const end=new THREE.Vector3(0,.04,0)
-  const lift=new THREE.Vector3(.52,1.82,-.82)
-  const p=progress.current
-  let pos
-  if(p<.24)pos=start.clone().lerp(lift,p/.24)
-  else pos=lift.clone().lerp(end,(p-.24)/.76)
-  ref.current.position.lerp(pos,1-Math.exp(-dt*5))
-  const tilt=p>.18?Math.sin(Math.min(1,(p-.18)/.82)*Math.PI)*.08:0
-  ref.current.rotation.z=THREE.MathUtils.damp(ref.current.rotation.z,tilt,4,dt)
+  const hand=new THREE.Vector3(handSide*.70,.66,-2.01)
+  const lifted=new THREE.Vector3(handSide*.72,1.75,-1.42)
+  const centre=new THREE.Vector3(0,.04,0)
+  let target=hand
+  if(phase==='lift')target=lifted
+  if(['cover','done','betting','uncover','revealed'].includes(phase))target=centre
+  if(phase==='uncover')target=lifted
+  ref.current.position.lerp(target,1-Math.exp(-dt*(phase==='cover'||phase==='uncover'?2.1:4.2)))
+  const tilt=phase==='cover'?0:phase==='uncover'?.08:0
+  ref.current.rotation.z=THREE.MathUtils.damp(ref.current.rotation.z,tilt,3,dt)
  })
- return <group ref={ref} position={[.70,.64,-2.01]}>
+ return <group ref={ref} position={[.70,.66,-2.01]}>
   <mesh castShadow receiveShadow><sphereGeometry args={[0.72,64,40,0,Math.PI*2,0,Math.PI*.5]}/><meshStandardMaterial color="#eee8d9" roughness={0.2} metalness={0.08} side={THREE.DoubleSide}/></mesh>
   <mesh position={[0,0.012,0]}><torusGeometry args={[0.715,0.045,16,72]}/><meshStandardMaterial color="#c69a55" metalness={0.76} roughness={0.18}/></mesh>
   <mesh position={[0,0.31,0]}><torusGeometry args={[0.34,0.012,8,48]}/><meshStandardMaterial color="#d6b36f" metalness={0.7}/></mesh>
@@ -94,15 +95,15 @@ function Table() {
  </group>
 }
 
-function Scene({phase,resetKey,side}) {
+function Scene({phase,resetKey,side,round}) {
  const angles=SIDE_ANGLE, angle=angles[side]
  return <Canvas shadows dpr={[1,1.6]} camera={{position:[0,5.4,10],fov:38}}>
   <color attach="background" args={['#f4e8d3']}/><ambientLight intensity={.72}/><directionalLight position={[3,8,5]} intensity={2.1} castShadow shadow-mapSize={[1536,1536]}/><Environment preset="apartment"/>
   <Physics gravity={[0,-9.81,0]}>
    <Table/>
    <RigidBody type="fixed" colliders={false}><CuboidCollider args={[3.4,.08,2.15]} position={[0,-.02,0]}/></RigidBody>
-   <Coin key={'coin1-'+resetKey} position={[-.48,.17,.05]} active={phase==='spin'||phase==='reach'||phase==='lift'||phase==='cover'||phase==='done'} delay={0} roundKey={resetKey}/>
-   <Coin key={'coin2-'+resetKey} position={[.48,.17,.05]} active={phase==='spin'||phase==='reach'||phase==='lift'||phase==='cover'||phase==='done'} delay={1.05} roundKey={resetKey}/>
+   <Coin key={'coin1-'+resetKey} position={[-.48,.17,.05]} active={phase==='spin'||phase==='reach'||phase==='lift'||phase==='cover'||phase==='done'} delay={0} roundKey={resetKey} result={phase==='uncover'||phase==='revealed'?round?.coin_one:null}/>
+   <Coin key={'coin2-'+resetKey} position={[.48,.17,.05]} active={phase==='spin'||phase==='reach'||phase==='lift'||phase==='cover'||phase==='done'} delay={1.05} roundKey={resetKey} result={phase==='uncover'||phase==='revealed'?round?.coin_two:null}/>
    <group rotation={[0,angle,0]}>
     <Operator phase={phase} side={side}/>
     <Bowl phase={phase} handSide={side==='left'?-1:1}/>
@@ -129,8 +130,8 @@ export default function GameTable({room,onBack,onSettled,initialBalance=0}) {
  }
  useEffect(()=>{loadRoad()},[room.id])
  useEffect(()=>{
-  const durations={spin:3400,reach:800,lift:850,cover:2100}
-  const next={spin:'reach',reach:'lift',lift:'cover',cover:'done'}
+  const durations={spin:3400,reach:800,lift:850,cover:2100,uncover:2600}
+  const next={spin:'reach',reach:'lift',lift:'cover',cover:'done',uncover:'revealed'}
   if(!durations[phase])return
   const timer=setTimeout(()=>setPhase(next[phase]),durations[phase])
   return()=>clearTimeout(timer)
@@ -143,7 +144,7 @@ export default function GameTable({room,onBack,onSettled,initialBalance=0}) {
    if(cancelled)return
    if(error){setBetError(error.message);return}
    setRound(data);setMyBet(null)
-   setPhase(data.status==='settled'?'revealed':'betting')
+   if(data.status==='settled'){await loadRoad();setPhase('uncover')}else setPhase('betting')
   })()
   return()=>{cancelled=true}
  },[phase,round,room.id])
@@ -160,7 +161,7 @@ export default function GameTable({room,onBack,onSettled,initialBalance=0}) {
     if(data.my_bet.balance_after!==undefined)setBalance(Number(data.my_bet.balance_after))
    }
    if(data.status==='settled'){
-    setPhase('revealed');await loadRoad();onSettled?.()
+    setPhase('uncover');await loadRoad();onSettled?.()
    }
   }
   poll()
@@ -188,13 +189,13 @@ export default function GameTable({room,onBack,onSettled,initialBalance=0}) {
   }catch(error){setBetError(error.message||'下注失败，请重试。')}
   finally{setBetBusy(false)}
  }
- const phaseText={ready:'等待玩家点击开始',spin:'第一枚先转，第二枚紧接着高速旋转',reach:'右手手心向下，贴近碗底',lift:'右手抓稳碗底，提起并移向桌心',cover:'垂直扣碗，碗沿平稳落在桌面中央',done:'动作完成，正在同步本房间局次',betting:'本房间统一开放下注',revealed:'本房间统一开奖结果已揭晓'}
+ const phaseText={ready:'等待玩家点击开始',spin:'第一枚先转，第二枚紧接着高速旋转',reach:'右手手心向下，贴近碗底',lift:'右手抓稳碗底，提起并移向桌心',cover:'垂直扣碗，碗沿平稳落在桌面中央',done:'动作完成，正在同步本房间局次',uncover:'倒计时结束，角色正在揭开碗盖',betting:'本房间统一开放下注',revealed:'本房间统一开奖结果已揭晓'}
  const outcomeLabel=round?.outcome==='tong'?'通':'淦'
  const won=myBet&&myBet.choice===round?.outcome
  const personalNet=Number(myBet?.net_result||0)
  return <section className="game-room">
   <header className="game-room-head"><button onClick={onBack} className="room-back">‹ 返回大厅</button><div><b>{room.label}</b><small>底分 {room.base} 分</small></div><span className="live-dot">多人共享局次</span></header>
-  <div className="game-stage"><Scene phase={phase} resetKey={run} side={side}/><div className="view-switch" aria-label="选择操作员方位">{[['front','正面'],['right','右侧'],['back','背面'],['left','左侧']].map(([id,label])=><button key={id} className={side===id?'chosen':''} onClick={()=>setSide(id)}>{label}</button>)}</div><div className="stage-caption"><span className="stage-dot"/>{phaseText[phase]}</div></div>
+  <div className="game-stage"><Scene phase={phase} resetKey={run} side={side} round={round}/><div className="view-switch" aria-label="选择操作员方位">{[['front','正面'],['right','右侧'],['back','背面'],['left','左侧']].map(([id,label])=><button key={id} className={side===id?'chosen':''} onClick={()=>setSide(id)}>{label}</button>)}</div><div className="stage-caption"><span className="stage-dot"/>{phaseText[phase]}</div></div>
   <div className="game-controls"><div><b>押宝 · {round?.round_no?('第 '+round.round_no+' 局'):'等待开局'}</b><small>同一房间所有玩家共用开奖结果；三个房间独立开奖</small></div>{(phase==='ready'||phase==='revealed')&&<button className="start-round" onClick={start}>开始本局</button>}{['spin','reach','lift','cover','done'].includes(phase)&&<button className="start-round" disabled>角色操作中…</button>}</div>
   {(phase==='betting'||phase==='revealed')&&<section className="bet-panel">
    <div className="bet-panel-head"><div><b>本房间宝路</b><small>相同为通 · 不同为淦</small></div><strong>余额 {balance.toLocaleString('zh-CN')} 分</strong></div>
