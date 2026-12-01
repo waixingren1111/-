@@ -55,3 +55,99 @@ button{cursor:pointer}
 .bottom-wave{position:absolute;z-index:-1;bottom:-90px;left:-10%;width:120%;height:220px;border-radius:50% 50% 0 0;background:linear-gradient(160deg,#ffcb7b,#ed2821)}
 @media(min-width:700px){.login-shell{padding-top:92px}.brand{margin-bottom:48px}.app-mark{width:160px;height:160px}.auth-form{gap:24px}.field{height:66px}.primary-button,.secondary-button{height:66px}.treasure-scene{height:300px}}
 @media(max-height:760px){.login-shell{padding-top:76px;padding-bottom:190px}.brand{margin-bottom:24px}.app-mark{width:112px;height:112px}.brand h1{font-size:40px}.treasure-scene{height:190px}.chest-body{bottom:16px}.chest-lid{bottom:100px}}
+/* ===== 押宝登录页面视觉优化 ===== */
+
+.login-shell {
+  background:
+    radial-gradient(ellipse at 50% 40%, #fffdf5 0%, #fff4df 70%, #f9e2bd 100%);
+}
+
+.top-art {
+  background: linear-gradient(
+    135deg,
+    #d90012 0%,
+    #fa281b 55%,
+    #ff7a32 100%
+  );
+  box-shadow: 0 12px 30px #bd251d35;
+}
+
+.brand h1 {
+  color: #d91617;
+  font-size: 52px;
+  font-weight: 900;
+  letter-spacing: 12px;
+  text-shadow: 0 3px 0 #ffd36a;
+}
+
+.brand p {
+  color: #c88a32;
+  letter-spacing: 5px;
+}
+
+.field {
+  background: #fffaf0;
+  border: 2px solid #e8d6bb;
+  border-radius: 50px;
+  height: 66px;
+  box-shadow: 0 4px 12px #9c54110d;
+}
+
+.field:focus-within {
+  border-color: #e7a33c;
+}
+
+.primary-button {
+  background: linear-gradient(
+    180deg,
+    #ff4930,
+    #e81718 75%,
+    #c90012
+  );
+  color: white;
+  border-radius: 50px;
+  height: 66px;
+  box-shadow: 0 7px 15px #d72b242b;
+}
+
+.secondary-button {
+  background: linear-gradient(180deg, #fffaf2, #fff0d8);
+  border: 2px solid #df2820;
+  color: #d51b1b;
+  border-radius: 50px;
+  height: 66px;
+}
+
+.admin-entry {
+  color: #fff2d8;
+  top: 28px;
+}
+
+.treasure-scene {
+  height: 280px;
+}
+
+.app-mark {
+  object-fit: contain;
+}
+
+/* 手机屏幕适配 */
+@media (max-width: 480px) {
+  .login-shell {
+    padding-left: 7%;
+    padding-right: 7%;
+  }
+
+  .brand h1 {
+    font-size: 46px;
+  }
+
+  .field input {
+    font-size: 16px;
+  }
+
+  .primary-button,
+  .secondary-button {
+    font-size: 22px;
+  }
+}
