@@ -3,6 +3,7 @@ import { Canvas, useFrame } from '@react-three/fiber'
 import { ContactShadows, Environment, OrbitControls } from '@react-three/drei'
 import { Physics, RigidBody, CuboidCollider } from '@react-three/rapier'
 import * as THREE from 'three'
+import { supabase } from './lib/supabase'
 
 const SIDE_ANGLE={front:0,right:Math.PI/2,back:Math.PI,left:-Math.PI/2}
 const SKIN='#c98f6b', COAT='#852c32'
@@ -112,8 +113,20 @@ function Scene({phase,resetKey,side}) {
  </Canvas>
 }
 
-export default function GameTable({room,onBack}) {
+export default function GameTable({room,onBack,onSettled,initialBalance=0}) {
+ const limits={beginner:{min:10,max:1000},middle:{min:50,max:5000},advanced:{min:100,max:10000}}
+ const limit=limits[room.id]||{min:room.base,max:room.base*100}
  const [phase,setPhase]=useState('ready'),[run,setRun]=useState(0),[side,setSide]=useState('front')
+ const [choice,setChoice]=useState('tong'),[stake,setStake]=useState(String(limit.min))
+ const [balance,setBalance]=useState(Number(initialBalance)||0),[betBusy,setBetBusy]=useState(false)
+ const [result,setResult]=useState(null),[road,setRoad]=useState([]),[betError,setBetError]=useState('')
+ useEffect(()=>{setBalance(Number(initialBalance)||0)},[initialBalance])
+ const loadRoad=async()=>{
+  if(!supabase)return
+  const {data}=await supabase.from('game_bets').select('id,outcome,created_at').eq('room_id',room.id).order('created_at',{ascending:false}).limit(20)
+  setRoad(data||[])
+ }
+ useEffect(()=>{loadRoad()},[room.id])
  useEffect(()=>{
   const durations={spin:3400,reach:800,lift:850,cover:2100}
   const next={spin:'reach',reach:'lift',lift:'cover',cover:'done'}
@@ -121,12 +134,35 @@ export default function GameTable({room,onBack}) {
   const timer=setTimeout(()=>setPhase(next[phase]),durations[phase])
   return()=>clearTimeout(timer)
  },[phase,run])
- const start=()=>{setRun(v=>v+1);setPhase('spin')}
- const phaseText={ready:'操作员准备就绪',spin:'第一枚先转，第二枚紧接着高速旋转',reach:'右手手心向下，贴近碗底',lift:'右手抓稳碗底，提起并移向桌心',cover:'垂直扣碗，碗沿平稳落在桌面中央',done:'碗已扣在桌面中央'}
+ const start=()=>{setBetError('');setResult(null);setRun(v=>v+1);setPhase('spin')}
+ const placeBet=async()=>{
+  const amount=Number(stake)
+  if(!Number.isSafeInteger(amount)||amount<limit.min||amount>limit.max){setBetError(`本房间下注范围为 ${limit.min} 至 ${limit.max} 分。`);return}
+  if(amount>balance){setBetError('积分余额不足。');return}
+  if(!supabase){setBetError('游戏服务尚未连接。');return}
+  setBetBusy(true);setBetError('')
+  try{
+   const {data,error}=await supabase.rpc('place_entertainment_bet',{p_room_id:room.id,p_choice:choice,p_stake:amount})
+   if(error)throw error
+   setResult(data);setBalance(Number(data.balance));setPhase('revealed');await loadRoad();onSettled?.()
+  }catch(error){setBetError(error.message||'下注失败，请重试。')}
+  finally{setBetBusy(false)}
+ }
+ const phaseText={ready:'等待玩家点击开始',spin:'第一枚先转，第二枚紧接着高速旋转',reach:'右手手心向下，贴近碗底',lift:'右手抓稳碗底，提起并移向桌心',cover:'垂直扣碗，碗沿平稳落在桌面中央',done:'动作完成，请选择下注方向',betting:'等待玩家下注',revealed:'本局结果已揭晓'}
  return <section className="game-room">
   <header className="game-room-head"><button onClick={onBack} className="room-back">‹ 返回大厅</button><div><b>{room.label}</b><small>底分 {room.base} 分</small></div><span className="live-dot">3D 实景</span></header>
   <div className="game-stage"><Scene phase={phase} resetKey={run} side={side}/><div className="view-switch" aria-label="选择操作员方位">{[['front','正面'],['right','右侧'],['back','背面'],['left','左侧']].map(([id,label])=><button key={id} className={side===id?'chosen':''} onClick={()=>setSide(id)}>{label}</button>)}</div><div className="stage-caption"><span className="stage-dot"/>{phaseText[phase]}</div></div>
-  <div className="game-controls"><div><b>押宝 · 连续动作演示</b><small>双枚五分白色硬币 · 右手掌心向下取碗 · 中央扣碗</small></div><button className="start-round" onClick={start} disabled={['spin','reach','lift','cover'].includes(phase)}>{phase==='ready'||phase==='done'?'开始演示':'动作进行中…'}</button></div>
-  <p className="game-disclaimer">当前为程序化动作与物理预览；真人级面部、皮肤与动作捕捉资产仍需专用角色资源。</p>
+  <div className="game-controls"><div><b>押宝 · 本局流程</b><small>先完成双币旋转与扣碗动作，再开放娱乐积分下注</small></div>{(phase==='ready'||phase==='revealed')&&<button className="start-round" onClick={start}>开始本局</button>}{['spin','reach','lift','cover'].includes(phase)&&<button className="start-round" disabled>角色操作中…</button>}</div>
+  {(phase==='done'||phase==='betting'||phase==='revealed')&&<section className="bet-panel">
+   <div className="bet-panel-head"><div><b>本房间宝路</b><small>相同为通 · 不同为淦</small></div><strong>余额 {balance.toLocaleString('zh-CN')} 分</strong></div>
+   <div className="road-list">{road.length?road.slice().reverse().map((r)=><span key={r.id} className={r.outcome==='tong'?'road-tong':'road-gan'}>{r.outcome==='tong'?'通':'淦'}</span>):<span className="road-empty">暂无开奖记录</span>}</div>
+   {phase!=='revealed'?<><div className="bet-options"><button className={choice==='tong'?'bet-choice selected':'bet-choice'} onClick={()=>setChoice('tong')}>通 <small>赔率 1:1</small></button><button className={choice==='gan'?'bet-choice selected':'bet-choice'} onClick={()=>setChoice('gan')}>淦 <small>赔率 1:0.95</small></button></div>
+    <label className="bet-amount-label">下注积分（{limit.min}–{limit.max} 分）<input type="number" min={limit.min} max={limit.max} step="1" value={stake} onChange={e=>setStake(e.target.value)}/></label>
+    {betError&&<p className="bet-error" role="alert">{betError}</p>}
+    <button className="place-bet" onClick={placeBet} disabled={betBusy||phase!=='done'}>{betBusy?'正在结算…':phase==='done'?'确认下注':'等待动作完成'}</button>
+   </>:<div className="bet-result"><b>开奖结果：{result?.outcome==='tong'?'通':'淦'}</b><span>硬币：{result?.coin_one===result?.coin_two?'相同':'不同'} · {result?.coin_one===0?'正面':'反面'} / {result?.coin_two===0?'正面':'反面'}</span><strong className={Number(result?.net_result)>=0?'positive':'negative'}>{Number(result?.net_result)>0?'+':''}{Number(result?.net_result||0).toLocaleString('zh-CN')} 分</strong><small>{result?.rake>0?`本局后台抽水 ${result.rake} 分`:'本局无抽水'}</small><button className="start-round" onClick={()=>{setPhase('ready');setResult(null)}}>下一局</button></div>}
+   <p className="game-disclaimer">仅限不可提现、不可转账、不可兑换奖品的娱乐积分；禁止现金交易。</p>
+  </section>}
+  <p className="game-disclaimer">当前角色为程序化 3D 动作原型，真人级角色模型与动作捕捉仍需专用资产。</p>
  </section>
 }
