@@ -12,7 +12,7 @@ function Coin({position,delay,active,roundKey}) {
  useEffect(()=>{
   elapsed.current=0;launched.current=false
   if(body.current){body.current.setBodyType(2,true);body.current.setTranslation({x:position[0],y:position[1],z:position[2]},true);body.current.setRotation({x:0,y:0,z:0,w:1},true);body.current.setLinvel({x:0,y:0,z:0},true);body.current.setAngvel({x:0,y:0,z:0},true)}
- },[roundKey,active,position])
+ },[roundKey])
  useFrame((_,dt)=>{
   if(!active||!body.current)return
   elapsed.current+=dt
@@ -42,22 +42,21 @@ function Bowl({phase,handSide}) {
  useEffect(()=>{progress.current=0},[phase])
  useFrame((_,dt)=>{
   if(!ref.current)return
-  const held=phase==='reach'||phase==='lift'||phase==='cover'
-  const target=phase==='ready'||phase==='spin'?0:phase==='reach'?0.18:phase==='lift'?0.75:phase==='cover'?1:1
+  const target=phase==='ready'||phase==='spin'?0:phase==='reach'?0.08:phase==='lift'?0.24:phase==='cover'?1:1
   progress.current=THREE.MathUtils.damp(progress.current,target,phase==='cover'?1.7:3.2,dt)
   // Local bowl coordinates travel from the operator's right hand to the exact table centre.
-  const start=new THREE.Vector3(handSide*1.05,1.04,-1.72)
-  const end=new THREE.Vector3(0,0.04,0)
-  const lift=new THREE.Vector3(handSide*.42,1.65,-.85)
+  const start=new THREE.Vector3(.70,.64,-2.01)
+  const end=new THREE.Vector3(0,.04,0)
+  const lift=new THREE.Vector3(.52,1.82,-.82)
   const p=progress.current
   let pos
-  if(p<.18)pos=start.clone().lerp(lift,p/.18)
-  else pos=lift.clone().lerp(end,(p-.18)/.82)
+  if(p<.24)pos=start.clone().lerp(lift,p/.24)
+  else pos=lift.clone().lerp(end,(p-.24)/.76)
   ref.current.position.lerp(pos,1-Math.exp(-dt*5))
   const tilt=p>.18?Math.sin(Math.min(1,(p-.18)/.82)*Math.PI)*.08:0
   ref.current.rotation.z=THREE.MathUtils.damp(ref.current.rotation.z,tilt,4,dt)
  })
- return <group ref={ref} position={[handSide*1.05,1.04,-1.72]}>
+ return <group ref={ref} position={[.70,.64,-2.01]}>
   <mesh castShadow receiveShadow><sphereGeometry args={[0.72,64,40,0,Math.PI*2,0,Math.PI*.5]}/><meshStandardMaterial color="#eee8d9" roughness={0.2} metalness={0.08} side={THREE.DoubleSide}/></mesh>
   <mesh position={[0,0.012,0]}><torusGeometry args={[0.715,0.045,16,72]}/><meshStandardMaterial color="#c69a55" metalness={0.76} roughness={0.18}/></mesh>
   <mesh position={[0,0.31,0]}><torusGeometry args={[0.34,0.012,8,48]}/><meshStandardMaterial color="#d6b36f" metalness={0.7}/></mesh>
@@ -116,7 +115,7 @@ function Scene({phase,resetKey,side}) {
 export default function GameTable({room,onBack}) {
  const [phase,setPhase]=useState('ready'),[run,setRun]=useState(0),[side,setSide]=useState('front')
  useEffect(()=>{
-  const durations={spin:3400,reach:650,lift:650,cover:2100}
+  const durations={spin:3400,reach:800,lift:850,cover:2100}
   const next={spin:'reach',reach:'lift',lift:'cover',cover:'done'}
   if(!durations[phase])return
   const timer=setTimeout(()=>setPhase(next[phase]),durations[phase])
