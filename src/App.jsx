@@ -9,7 +9,7 @@ function TreasureMark() {
 function App() {
   const [mode, setMode] = useState('login')
   const [username, setUsername] = useState('')
-  const [email, setEmail] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -44,38 +44,45 @@ function App() {
       setMessage('尚未配置 Supabase，请先设置 .env.local。')
       return
     }
-    if (password.length < 6) {
-      setMessage('密码至少需要 6 位。')
+    if (password.length < 8) {
+      setMessage('密码至少需要 8 位。')
       return
     }
     setBusy(true)
     try {
+      const cleanUsername = username.trim()
+      if (!/^[a-zA-Z0-9_-]{3,20}$/.test(cleanUsername)) {
+        setMessage('用户名需为 3–20 位字母、数字、下划线或短横线。')
+        return
+      }
+      if (mode === 'register' && password !== confirmPassword) {
+        setMessage('两次输入的密码不一致。')
+        return
+      }
+      // Supabase Auth uses an internal, non-deliverable identifier. Players only see and enter a username.
+      const internalEmail = `${cleanUsername.toLowerCase()}@accounts.yabao.invalid`
       if (mode === 'register') {
-        if (!username.trim() || !email.trim()) {
-          setMessage('请填写用户名和邮箱。')
-          return
-        }
         const { data, error } = await supabase.auth.signUp({
-          email: email.trim(),
+          email: internalEmail,
           password,
-          options: { data: { username: username.trim() } },
+          options: { data: { username: cleanUsername } },
         })
         if (error) throw error
         if (data.session && data.user) {
           const { error: profileError } = await supabase.from('profiles').upsert({
             id: data.user.id,
-            username: username.trim(),
+            username: cleanUsername,
             updated_at: new Date().toISOString(),
           })
           if (profileError) throw profileError
           setMessage('注册成功，正在进入游戏……')
         } else {
-          setMessage('注册申请已提交，请到邮箱完成验证后再登录。')
+          setMessage('账号已创建，但 Supabase 仍要求邮箱验证。请先在后台关闭 Email confirmations，再让玩家注册。')
           setMode('login')
         }
       } else {
         const { data, error } = await supabase.auth.signInWithPassword({
-          email: email.trim(),
+          email: internalEmail,
           password,
         })
         if (error) throw error
@@ -101,6 +108,7 @@ function App() {
     await supabase?.auth.signOut()
     setMessage('')
     setPassword('')
+    setConfirmPassword('')
   }
 
   if (user) {
@@ -136,15 +144,9 @@ function App() {
       </section>
 
       <form className="auth-form" onSubmit={submit}>
-        {mode === 'register' && (
-          <label className="field">
-            <UserRound size={23} />
-            <input value={username} onChange={(e) => setUsername(e.target.value)} placeholder="请输入用户名" autoComplete="username" required />
-          </label>
-        )}
         <label className="field">
           <UserRound size={23} />
-          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="请输入邮箱账号" autoComplete="email" required />
+          <input value={username} onChange={(e) => setUsername(e.target.value)} placeholder="请输入用户名" autoComplete="username" required minLength={3} maxLength={20} pattern="[A-Za-z0-9_-]{3,20}" />
         </label>
         <label className="field">
           <LockKeyhole size={23} />
@@ -154,12 +156,18 @@ function App() {
           </button>
         </label>
 
+        {mode === 'register' && (
+          <label className="field">
+            <LockKeyhole size={23} />
+            <input type={showPassword ? 'text' : 'password'} value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} placeholder="请再次输入密码" autoComplete="new-password" required minLength={8} />
+          </label>
+        )}
         {message && <p className="form-message" role="status">{message}</p>}
         <button className="primary-button" disabled={busy} type="submit">{busy ? '请稍候…' : mode === 'login' ? '登录' : '注册'}</button>
         <button className="secondary-button" type="button" onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setMessage('') }}>
           {mode === 'login' ? '注册' : '返回登录'}
         </button>
-        <p className="auth-hint">账号使用邮箱登录，密码由 Supabase 安全管理。</p>
+        <p className="auth-hint">仅使用用户名和密码。密码由 Supabase 安全加密管理。</p>
       </form>
 
       <div className="treasure-scene" aria-hidden="true">
