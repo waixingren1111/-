@@ -189,6 +189,24 @@ export default function GameTable({room,onBack,onSettled,initialBalance=0}) {
   }catch(error){setBetError(error.message||'下注失败，请重试。')}
   finally{setBetBusy(false)}
  }
+ const cancelBet=async()=>{
+  if(!round?.round_id||secondsLeft<=5||!supabase)return
+  setBetBusy(true);setBetError('')
+  try{
+   const {data,error}=await supabase.rpc('cancel_entertainment_bet',{p_round_id:round.round_id})
+   if(error)throw error
+   setBalance(Number(data.balance))
+   setMyBet(current=>current?{...current,status:'cancelled'}:null)
+  }catch(error){setBetError(error.message||'取消失败，请重试。')}
+  finally{setBetBusy(false)}
+ }
+ useEffect(()=>{
+  if(phase!=='revealed')return
+  const timer=setTimeout(()=>{
+   setRound(null);setMyBet(null);setBetError('');setRun(v=>v+1);setPhase('spin')
+  },2600)
+  return()=>clearTimeout(timer)
+ },[phase])
  const phaseText={ready:'等待玩家点击开始',spin:'第一枚先转，第二枚紧接着高速旋转',reach:'右手手心向下，贴近碗底',lift:'右手抓稳碗底，提起并移向桌心',cover:'垂直扣碗，碗沿平稳落在桌面中央',done:'动作完成，正在同步本房间局次',uncover:'倒计时结束，角色正在揭开碗盖',betting:'本房间统一开放下注',revealed:'本房间统一开奖结果已揭晓'}
  const outcomeLabel=round?.outcome==='tong'?'通':'淦'
  const won=myBet&&myBet.choice===round?.outcome
@@ -196,17 +214,16 @@ export default function GameTable({room,onBack,onSettled,initialBalance=0}) {
  return <section className="game-room">
   <header className="game-room-head"><button onClick={onBack} className="room-back">‹ 返回大厅</button><div><b>{room.label}</b><small>底分 {room.base} 分</small></div><span className="live-dot">多人共享局次</span></header>
   <div className="game-stage"><Scene phase={phase} resetKey={run} side={side} round={round}/><div className="view-switch" aria-label="选择操作员方位">{[['front','正面'],['right','右侧'],['back','背面'],['left','左侧']].map(([id,label])=><button key={id} className={side===id?'chosen':''} onClick={()=>setSide(id)}>{label}</button>)}</div><div className="stage-caption"><span className="stage-dot"/>{phaseText[phase]}</div></div>
-  <div className="game-controls"><div><b>押宝 · {round?.round_no?('第 '+round.round_no+' 局'):'等待开局'}</b><small>同一房间所有玩家共用开奖结果；三个房间独立开奖</small></div>{(phase==='ready'||phase==='revealed')&&<button className="start-round" onClick={start}>开始本局</button>}{['spin','reach','lift','cover','done'].includes(phase)&&<button className="start-round" disabled>角色操作中…</button>}</div>
+  <div className="game-controls"><div><b>押宝 · {round?.round_no?('第 '+round.round_no+' 局'):'等待开局'}</b><small>同一房间所有玩家共用开奖结果；三个房间独立开奖</small></div>{phase==='ready'&&<button className="start-round" onClick={start}>进入游戏并开始</button>}{['spin','reach','lift','cover','done'].includes(phase)&&<button className="start-round" disabled>角色操作中…</button>}</div>
   {(phase==='betting'||phase==='revealed')&&<section className="bet-panel">
    <div className="bet-panel-head"><div><b>本房间宝路</b><small>相同为通 · 不同为淦</small></div><strong>余额 {balance.toLocaleString('zh-CN')} 分</strong></div>
    <div className="round-status"><b>第 {round?.round_no||'—'} 局</b><span>{phase==='revealed'?'已开奖':'封盘倒计时 '+secondsLeft+' 秒'}</span><small>本房间玩家共同参与，其他房间独立运行</small></div>
    <div className="road-list">{road.length?road.slice().reverse().map((r)=><span key={r.round_id||r.id} title="本房间共同开奖结果" className={r.outcome==='tong'?'road-tong':'road-gan'}>{r.outcome==='tong'?'通':'淦'}</span>):<span className="road-empty">暂无开奖记录</span>}</div>
-   {phase==='betting'&&!myBet?<><div className="bet-options"><button className={choice==='tong'?'bet-choice selected':'bet-choice'} onClick={()=>setChoice('tong')}>通 <small>赔率 1:1</small></button><button className={choice==='gan'?'bet-choice selected':'bet-choice'} onClick={()=>setChoice('gan')}>淦 <small>赔率 1:0.95</small></button></div>
-    <label className="bet-amount-label">下注积分（{limit.min}–{limit.max} 分）<input type="number" min={limit.min} max={limit.max} step="1" value={stake} onChange={e=>setStake(e.target.value)}/></label>
+   {phase==='betting'&&(!myBet||myBet.status==='cancelled')?<><label className="bet-amount-label">先输入下注积分（{limit.min}–{limit.max} 分）<input type="number" min={limit.min} max={limit.max} step="1" value={stake} onChange={e=>setStake(e.target.value)}/></label><div className="bet-options"><button className={choice==='tong'?'bet-choice selected':'bet-choice'} onClick={()=>setChoice('tong')}>通 <small>赔率 1:1</small></button><button className={choice==='gan'?'bet-choice selected':'bet-choice'} onClick={()=>setChoice('gan')}>淦 <small>赔率 1:0.95</small></button></div>
     {betError&&<p className="bet-error" role="alert">{betError}</p>}
     <button className="place-bet" onClick={placeBet} disabled={betBusy||secondsLeft<=0}>{betBusy?'提交中…':secondsLeft<=0?'本局封盘中…':'确认下注'}</button>
-   </>:phase==='betting'?<div className="bet-result"><b>已成功参与本局</b><span>你的选择：{myBet.choice==='tong'?'通':'淦'} · 下注 {Number(myBet.stake).toLocaleString('zh-CN')} 分</span><small>等待全房间统一封盘和开奖，其他玩家的下注互不影响你的记录。</small></div>
-   :<div className="bet-result"><b>本房间开奖结果：{outcomeLabel}</b><span>两枚硬币：{round?.coin_one===round?.coin_two?'相同':'不同'} · {round?.coin_one===0?'正面':'反面'} / {round?.coin_two===0?'正面':'反面'}</span>{myBet?<><strong className={personalNet>=0?'positive':'negative'}>{personalNet>0?'+':''}{personalNet.toLocaleString('zh-CN')} 分</strong><span>{won?'本局猜中':'本局未猜中'} · 你的下注 {myBet.choice==='tong'?'通':'淦'} {Number(myBet.stake).toLocaleString('zh-CN')} 分</span><small>{Number(myBet.rake||0)>0?'本局后台抽水 '+myBet.rake+' 分':'本局无抽水'}</small></>:<span>你没有参与本局，本局结果仅供查看。</span>}<button className="start-round" onClick={()=>{setRound(null);setMyBet(null);setPhase('ready')}}>下一局</button></div>}
+   </>:phase==='betting'?<div className="bet-result"><b>已成功参与本局</b><span>你的选择：{myBet.choice==='tong'?'通':'淦'} · 下注 {Number(myBet.stake).toLocaleString('zh-CN')} 分</span><small>{secondsLeft>5?'最后5秒前可取消，取消后积分立即退回。':'最后5秒锁定，不能再取消。'}</small>{secondsLeft>5&&<button className="room-back" onClick={cancelBet} disabled={betBusy}>取消本次下注并退回积分</button>}</div>
+   :<div className="bet-result"><b>本房间开奖结果：{outcomeLabel}</b><span>两枚硬币：{round?.coin_one===round?.coin_two?'相同':'不同'} · {round?.coin_one===0?'正面':'反面'} / {round?.coin_two===0?'正面':'反面'}</span>{myBet?<><strong className={personalNet>=0?'positive':'negative'}>{personalNet>0?'+':''}{personalNet.toLocaleString('zh-CN')} 分</strong><span>{won?'本局猜中':'本局未猜中'} · 你的下注 {myBet.choice==='tong'?'通':'淦'} {Number(myBet.stake).toLocaleString('zh-CN')} 分</span><small>{Number(myBet.rake||0)>0?'本局后台抽水 '+myBet.rake+' 分':'本局无抽水'}</small></>:<span>你没有参与本局，本局结果仅供查看。</span>}</div>}
    <p className="game-disclaimer">仅限不可提现、不可转账、不可兑换奖品的娱乐积分；禁止现金交易。</p>
   </section>}
   <p className="game-disclaimer">本房间开奖结果由服务端统一生成，玩家个人下注记录独立保存。</p>
