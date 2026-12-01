@@ -89,38 +89,25 @@ function Table() {
  </group>
 }
 
-function Scene({ phase, resetKey }) {
- const active = phase !== 'ready'
- return <Canvas shadows dpr={[1,1.6]} camera={{position:[5,5.1,8.5],fov:38}}>
-  <color attach="background" args={['#f4e8d3']}/>
-  <ambientLight intensity={0.65}/>
-  <directionalLight position={[3,8,5]} intensity={2.1} castShadow shadow-mapSize={[1024,1024]}/>
-  <Environment preset="apartment"/>
-  <Physics gravity={[0,-9.81,0]}>
-   <Table/>
-   <RigidBody type="fixed" colliders={false}><CuboidCollider args={[3.4,0.08,2.15]} position={[0,-0.02,0]}/></RigidBody>
-   <Coin key={'a'+resetKey} position={[-0.48,0.17,0.05]} active={phase==='spin'||phase==='cover'} delay={0}/>
-   <Coin key={'b'+resetKey} position={[0.48,0.17,0.05]} active={phase==='spin'||phase==='cover'} delay={2.0}/>
-   <Bowl lowered={phase==='cover'}/>
-  </Physics>
-  <Operator phase={phase}/>
-  <ContactShadows position={[0,-0.035,0]} opacity={0.38} scale={9} blur={2.5}/>
-  <OrbitControls enablePan={false} minDistance={7} maxDistance={13} minPolarAngle={0.65} maxPolarAngle={1.35} target={[0,0.6,0]}/>
- </Canvas>
+function Scene({ phase, resetKey, view }) {
+ const cameraPositions={front:[0,5.4,10],right:[10,5.2,0],back:[0,5.4,-10],left:[-10,5.2,0]}
+ const controls=useRef()
+ useFrame(({camera},dt)=>{camera.position.lerp(new THREE.Vector3(...cameraPositions[view]),1-Math.exp(-dt*2.4));if(controls.current)controls.current.target.lerp(new THREE.Vector3(0,0.7,-0.25),1-Math.exp(-dt*2.4))})
+ return <Canvas shadows dpr={[1,1.6]} camera={{position:[0,5.4,10],fov:38}}><color attach="background" args={['#f4e8d3']}/><ambientLight intensity={0.7}/><directionalLight position={[3,8,5]} intensity={2.1} castShadow shadow-mapSize={[1536,1536]}/><Environment preset="apartment"/><Physics gravity={[0,-9.81,0]}><Table/><RigidBody type="fixed" colliders={false}><CuboidCollider args={[3.4,0.08,2.15]} position={[0,-0.02,0]}/></RigidBody><Coin key={'a'+resetKey} position={[-0.48,0.17,0.05]} active={phase==='spin'||phase==='cover'} delay={0}/><Coin key={'b'+resetKey} position={[0.48,0.17,0.05]} active={phase==='spin'||phase==='cover'} delay={1.45}/><Bowl phase={phase}/></Physics><Operator phase={phase}/><ContactShadows position={[0,-0.035,0]} opacity={0.38} scale={9} blur={2.5}/><OrbitControls ref={controls} enablePan={false} enableRotate={false} minDistance={7} maxDistance={13} target={[0,0.7,-0.25]}/></Canvas>
 }
-
 export default function GameTable({ room, onBack }) {
  const [phase,setPhase]=useState('ready')
  const [run,setRun]=useState(0)
+ const [view,setView]=useState('front')
  useEffect(()=>{
-  if(phase==='spin'){const timer=setTimeout(()=>setPhase('cover'),6200);return()=>clearTimeout(timer)}
-  if(phase==='cover'){const timer=setTimeout(()=>setPhase('done'),2400);return()=>clearTimeout(timer)}
+  if(phase==='spin'){const timer=setTimeout(()=>setPhase('cover'),5200);return()=>clearTimeout(timer)}
+  if(phase==='cover'){const timer=setTimeout(()=>setPhase('done'),3000);return()=>clearTimeout(timer)}
  },[phase,run])
  const start=()=>{setRun(v=>v+1);setPhase('spin')}
  const phaseText={ready:'操作员准备就绪',spin:'先后旋转两枚五分硬币',cover:'正在将碗扣到桌面中央',done:'本轮动作完成'}
  return <section className="game-room">
   <header className="game-room-head"><button onClick={onBack} className="room-back">‹ 返回大厅</button><div><b>{room.label}</b><small>底分 {room.base} 分</small></div><span className="live-dot">3D 实景</span></header>
-  <div className="game-stage"><Scene phase={phase} resetKey={run}/><div className="stage-caption"><span className="stage-dot"/>{phaseText[phase]}</div></div>
+  <div className="game-stage"><Scene phase={phase} resetKey={run} view={view}/><div className="view-switch" aria-label="切换观看方位">{[["front","正面"],["right","右侧"],["back","背面"],["left","左侧"]].map(([id,label])=><button key={id} className={view===id?"chosen":""} onClick={()=>setView(id)}>{label}</button>)}</div><div className="stage-caption"><span className="stage-dot"/>{phaseText[phase]}</div></div>
   <div className="game-controls"><div><b>押宝 · 实景演示</b><small>双枚白色五分硬币 · 碗扣桌心</small></div><button className="start-round" onClick={start}>{phase==='ready'||phase==='done'?'开始演示':'动作进行中…'}</button></div>
   <p className="game-disclaimer">当前为动作与场景开发预览，尚未接入下注、结果判定或积分结算。</p>
  </section>
