@@ -41,46 +41,41 @@ function Coin({ position, delay = 0, active }) {
   </RigidBody>
 }
 
-function Bowl({ lowered }) {
-  const ref = useRef()
-  useFrame((_, dt) => {
-    if (!ref.current) return
-    const target = lowered ? 0.22 : 2.3
-    ref.current.position.y = THREE.MathUtils.damp(ref.current.position.y, target, 2.8, dt)
-    ref.current.position.z = THREE.MathUtils.damp(ref.current.position.z, 0.0, 2.8, dt)
-  })
-  return <group ref={ref} position={[0,2.3,0]}>
-    <mesh castShadow>
-      <sphereGeometry args={[0.78,48,32,0,Math.PI*2,0,Math.PI*0.52]}/>
-      <meshStandardMaterial color="#f2eee2" roughness={0.22} metalness={0.08} side={THREE.DoubleSide}/>
-    </mesh>
-    <mesh position={[0,0.015,0]}>
-      <torusGeometry args={[0.77,0.045,12,64]}/>
-      <meshStandardMaterial color="#c69a55" metalness={0.72} roughness={0.2}/>
-    </mesh>
-  </group>
+function Bowl({ phase }) {
+ const ref=useRef()
+ useFrame((_,dt)=>{
+  if(!ref.current)return
+  const target=phase==='cover'||phase==='done'?0.23:2.55
+  ref.current.position.y=THREE.MathUtils.damp(ref.current.position.y,target,phase==='cover'?1.9:2.6,dt)
+  ref.current.position.x=THREE.MathUtils.damp(ref.current.position.x,0,2.4,dt)
+  ref.current.position.z=THREE.MathUtils.damp(ref.current.position.z,0,2.4,dt)
+ })
+ return <group ref={ref} position={[0,2.55,0]}>
+  <mesh castShadow><sphereGeometry args={[0.78,64,40,0,Math.PI*2,0,Math.PI*0.52]}/><meshStandardMaterial color="#f2eee2" roughness={0.2} metalness={0.1} side={THREE.DoubleSide}/></mesh>
+  <mesh position={[0,0.015,0]}><torusGeometry args={[0.77,0.045,16,72]}/><meshStandardMaterial color="#c69a55" metalness={0.76} roughness={0.18}/></mesh>
+  <mesh position={[0,0.34,0]}><torusGeometry args={[0.38,0.012,8,48]}/><meshStandardMaterial color="#d6b36f" metalness={0.7}/></mesh>
+ </group>
 }
-
 function Operator({ phase }) {
-  const left = useRef(), right = useRef(), torso = useRef()
-  useFrame((state) => {
-    const t = state.clock.elapsedTime
-    if (torso.current) torso.current.position.y = 1.28 + Math.sin(t*1.4)*0.018
-    const reach = phase === 'cover' ? 0.75 : phase === 'spin' ? 0.42 : 0.12
-    if(left.current){left.current.rotation.z = THREE.MathUtils.damp(left.current.rotation.z, -reach, 3, 0.016);left.current.rotation.x=Math.sin(t*1.8)*0.04}
-    if(right.current){right.current.rotation.z = THREE.MathUtils.damp(right.current.rotation.z, reach, 3, 0.016);right.current.rotation.x=Math.sin(t*1.7+1)*0.04}
-  })
-  return <group position={[0,0,-2.25]}>
-    <mesh ref={torso} position={[0,1.28,0]} castShadow><capsuleGeometry args={[0.48,0.95,8,16]}/><meshStandardMaterial color="#8c2430" roughness={0.78}/></mesh>
-    <mesh position={[0,2.18,0]} castShadow><sphereGeometry args={[0.36,32,32]}/><meshStandardMaterial color="#d9a47d" roughness={0.8}/></mesh>
-    <mesh position={[0,2.22,0.29]}><sphereGeometry args={[0.12,24,24]}/><meshStandardMaterial color="#24212a" roughness={0.9}/></mesh>
-    <group ref={left} position={[-0.43,1.75,0.05]}><mesh position={[-0.25,-0.43,0.12]} rotation={[0,0,-0.28]} castShadow><capsuleGeometry args={[0.13,0.66,6,12]}/><meshStandardMaterial color="#8c2430"/></mesh><mesh position={[-0.36,-0.82,0.2]} castShadow><sphereGeometry args={[0.13,20,20]}/><meshStandardMaterial color="#d9a47d"/></mesh></group>
-    <group ref={right} position={[0.43,1.75,0.05]}><mesh position={[0.25,-0.43,0.12]} rotation={[0,0,0.28]} castShadow><capsuleGeometry args={[0.13,0.66,6,12]}/><meshStandardMaterial color="#8c2430"/></mesh><mesh position={[0.36,-0.82,0.2]} castShadow><sphereGeometry args={[0.13,20,20]}/><meshStandardMaterial color="#d9a47d"/></mesh></group>
-    <mesh position={[-0.24,0.15,0.05]}><boxGeometry args={[0.28,0.35,0.45]}/><meshStandardMaterial color="#292a37"/></mesh>
-    <mesh position={[0.24,0.15,0.05]}><boxGeometry args={[0.28,0.35,0.45]}/><meshStandardMaterial color="#292a37"/></mesh>
-  </group>
+ const left=useRef(),right=useRef(),torso=useRef(),forearm=useRef(),palm=useRef(),head=useRef()
+ useFrame((state,dt)=>{
+  const t=state.clock.elapsedTime,cover=phase==='cover'||phase==='done'
+  if(torso.current)torso.current.position.y=1.28+Math.sin(t*1.25)*0.018
+  if(head.current)head.current.rotation.y=Math.sin(t*0.45)*0.07
+  if(left.current){left.current.rotation.z=THREE.MathUtils.damp(left.current.rotation.z,phase==='spin'?-0.32:-0.08,4,dt);left.current.rotation.x=THREE.MathUtils.damp(left.current.rotation.x,phase==='spin'?0.18:0,4,dt)}
+  if(right.current){right.current.rotation.z=THREE.MathUtils.damp(right.current.rotation.z,cover?0.72:phase==='spin'?0.3:0.08,3.2,dt);right.current.rotation.x=THREE.MathUtils.damp(right.current.rotation.x,cover?-0.5:0.05,3,dt)}
+  if(forearm.current){forearm.current.position.y=THREE.MathUtils.damp(forearm.current.position.y,cover?-0.55:-0.38,3,dt);forearm.current.rotation.x=THREE.MathUtils.damp(forearm.current.rotation.x,cover?-0.8:0,3,dt)}
+  if(palm.current){palm.current.rotation.x=THREE.MathUtils.damp(palm.current.rotation.x,cover?-Math.PI/2:0,3,dt);palm.current.position.y=THREE.MathUtils.damp(palm.current.position.y,cover?0.1:0,3,dt)}
+ })
+ const skin='#d9a47d',sleeve='#8c2430'
+ return <group position={[0,0,-2.25]}>
+  <mesh ref={torso} position={[0,1.28,0]} castShadow><capsuleGeometry args={[0.48,0.95,8,20]}/><meshStandardMaterial color={sleeve} roughness={0.78}/></mesh>
+  <group ref={head} position={[0,2.18,0]}><mesh castShadow><sphereGeometry args={[0.36,40,32]}/><meshStandardMaterial color={skin} roughness={0.8}/></mesh><mesh position={[0,0.19,-0.02]}><sphereGeometry args={[0.34,32,20,0,Math.PI*2,0,Math.PI/2]}/><meshStandardMaterial color="#29232a"/></mesh><mesh position={[0,0.02,0.32]}><sphereGeometry args={[0.12,24,24]}/><meshStandardMaterial color="#30262a"/></mesh></group>
+  <group ref={left} position={[-0.43,1.75,0.05]}><mesh position={[-0.2,-0.36,0.12]} rotation={[0,0,-0.22]} castShadow><capsuleGeometry args={[0.14,0.58,8,16]}/><meshStandardMaterial color={sleeve}/></mesh><mesh position={[-0.32,-0.7,0.2]} castShadow><sphereGeometry args={[0.14,24,24]}/><meshStandardMaterial color={skin}/></mesh>{[-0.4,-0.32,-0.24,-0.16].map((x,i)=><mesh key={i} position={[x,-0.8,0.22]}><capsuleGeometry args={[0.035,0.12,5,8]}/><meshStandardMaterial color={skin}/></mesh>)}</group>
+  <group ref={right} position={[0.43,1.75,0.05]}><mesh position={[0.2,-0.28,0.12]} rotation={[0,0,0.2]} castShadow><capsuleGeometry args={[0.15,0.48,8,16]}/><meshStandardMaterial color={sleeve}/></mesh><group ref={forearm} position={[0.31,-0.48,0.16]}><mesh position={[0.04,-0.2,0]} rotation={[0,0,-0.15]} castShadow><capsuleGeometry args={[0.105,0.47,8,16]}/><meshStandardMaterial color={skin}/></mesh><group ref={palm} position={[0.08,-0.46,0.04]}><mesh castShadow><boxGeometry args={[0.25,0.09,0.22]}/><meshStandardMaterial color={skin}/></mesh>{[-0.105,-0.035,0.035,0.105].map((x,i)=><mesh key={i} position={[x,-0.075,0.075]}><capsuleGeometry args={[0.027,0.13,6,10]}/><meshStandardMaterial color={skin}/></mesh>)}<mesh position={[0.15,-0.015,0.01]} rotation={[0,0,-0.8]}><capsuleGeometry args={[0.035,0.12,6,10]}/><meshStandardMaterial color={skin}/></mesh></group></group></group>
+  <mesh position={[-0.24,0.15,0.05]}><boxGeometry args={[0.28,0.35,0.45]}/><meshStandardMaterial color="#292a37"/></mesh><mesh position={[0.24,0.15,0.05]}><boxGeometry args={[0.28,0.35,0.45]}/><meshStandardMaterial color="#292a37"/></mesh>
+ </group>
 }
-
 function Table() {
  return <group>
   <mesh receiveShadow position={[0,-0.24,0]}><boxGeometry args={[7,0.38,4.5]}/><meshStandardMaterial color="#5b3020" roughness={0.38}/></mesh>
