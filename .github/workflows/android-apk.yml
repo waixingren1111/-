@@ -38,6 +38,9 @@ jobs:
         run: npm install
 
       - name: Build web application
+        env:
+          VITE_SUPABASE_URL: https://nsjlypzkvtnmipimicnn.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_3VIwKz_sSGCQbdTPv4YKWw_X0s0hDbF
         run: npm run build
 
       - name: Generate Android project
