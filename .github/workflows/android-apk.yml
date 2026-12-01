@@ -8,6 +8,7 @@ on:
       - 'src/**'
       - 'public/**'
       - 'index.html'
+      - 'vite.config.js'
       - 'package.json'
       - 'capacitor.config.ts'
       - '.github/workflows/android-apk.yml'
