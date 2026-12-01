@@ -5,6 +5,7 @@ import {
   ClipboardList, Users, TrendingUp, AlertCircle
 } from 'lucide-react'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
+import GameTable from './GameTable.jsx'
 
 function TreasureMark() {
   return <img className="app-mark" src="/bao-icon.png" alt="押宝图标" />
@@ -17,6 +18,8 @@ const sourceLabel = (s) => ({ credit: '上分', debit: '下分', welfare: '福�
 
 function App() {
   const [mode, setMode] = useState('login')
+  const [playerView, setPlayerView] = useState('lobby')
+  const [selectedRoom, setSelectedRoom] = useState(null)
   const [username, setUsername] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [password, setPassword] = useState('')
@@ -71,6 +74,8 @@ function App() {
       const adminMode = Boolean(adminRow)
       setIsAdmin(adminMode)
       setAdminView(adminMode)
+      setPlayerView('lobby')
+      setSelectedRoom(null)
       setProfileName(profile?.username || user.user_metadata?.username || '玩家')
 
       if (adminMode) {
@@ -269,8 +274,21 @@ function App() {
                 </tbody></table></div>
               </section>
             </>
+          ) : !isAdmin && playerView === 'room' && selectedRoom ? (
+            <GameTable room={selectedRoom} onBack={() => { setSelectedRoom(null); setPlayerView('lobby') }} />
+          ) : !isAdmin && playerView === 'lobby' ? (
+            <section className="lobby-shell">
+              <div className="lobby-welcome"><span className="eyebrow">TREASURE HALL</span><h1>押宝 · 梦幻宝库</h1><p>好运开启，欢乐每一刻</p></div>
+              <div className="lobby-balance"><span>我的积分</span><b>{fmt(wallet?.balance ?? 0)}</b><button onClick={() => setPlayerView('wallet')}>钱包与记录　›</button></div>
+              <div className="lobby-room-title"><h2>选择押宝房间</h2><span>共 3 个房间</span></div>
+              <div className="room-grid">
+                {[{id:'beginner',label:'初级房间',base:10,desc:'轻松体验 · 入门之选',tone:'jade'},{id:'middle',label:'中级房间',base:50,desc:'进阶体验 · 稳步挑战',tone:'blue'},{id:'advanced',label:'高级房间',base:100,desc:'高手云集 · 高阶体验',tone:'purple'}].map(room => <article className={'room-card '+room.tone} key={room.id}><div className="room-emblem"><Coins size={28}/></div><span className="room-tag">押宝实景房</span><h3>{room.label}</h3><p>{room.desc}</p><div className="room-base"><small>底分起押</small><b>{room.base}<i>分</i></b></div><button onClick={() => { if(Number(wallet?.balance ?? 0) < room.base){setDataError('当前积分不足以进入该房间，请先申请上分。');return} setDataError('');setSelectedRoom(room);setPlayerView('room') }}>进入房间 →</button></article>)}
+              </div>
+              <div className="lobby-quick-links"><button onClick={() => setPlayerView('wallet')}>钱包管理</button><button onClick={() => setPlayerView('wallet')}>积分流水</button><button onClick={() => setPlayerView('wallet')}>福利申请</button></div>
+            </section>
           ) : (
             <>
+              <div className="wallet-nav"><button onClick={() => setPlayerView('lobby')}>‹ 返回游戏大厅</button></div>
               <div className="dash-title-row"><div><span className="eyebrow">PLAYER WALLET</span><h1>欢迎回来，{profileName}</h1><p>在这里查看积分、提交申请和核对记录。</p></div>{isAdmin && <span className="admin-chip"><ShieldUser size={15}/>管理员账号</span>}</div>
               <section className="wallet-hero">
                 <div className="wallet-label"><Wallet size={19}/>我的游戏积分</div>
