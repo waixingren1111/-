@@ -240,6 +240,13 @@ function App() {
                 </div>
               </section>
               <section className="panel">
+                <div className="panel-heading"><h2><History size={19} />上下分申请总记录</h2><span>全部记录</span></div>
+                <div className="table-wrap"><table className="admin-table"><thead><tr><th>玩家</th><th>类型</th><th>申请积分</th><th>备注</th><th>状态</th><th>申请日期</th><th>审核日期</th></tr></thead><tbody>
+                  {allPointRequests.map((r) => <tr key={r.id}><td>{adminNames[r.user_id] || '未知玩家'}</td><td>{r.request_type === 'credit' ? '上分' : '下分'}</td><td>{fmt(r.amount)}</td><td>{r.note || '—'}</td><td><span className={'status-pill ' + r.status}>{statusLabel(r.status)}</span></td><td>{dateFmt(r.created_at)}</td><td>{dateFmt(r.reviewed_at)}</td></tr>)}
+                  {allPointRequests.length === 0 && <tr><td colSpan="7" className="empty-cell">暂无上下分申请记录。</td></tr>}
+                </tbody></table></div>
+              </section>
+              <section className="panel">
                 <div className="panel-heading"><h2><Gift size={19} />福利申请审核</h2><span>{pendingWelfare.length} 条待处理</span></div>
                 <div className="request-list">
                   {pendingWelfare.map((r) => <div className="review-row" key={r.id}><div className="request-main"><b>{adminNames[r.user_id] || '未知玩家'} · 福利申请</b><strong>{fmt(r.amount)} 积分</strong><small>{r.note || '未填写备注'} · {dateFmt(r.created_at)}</small></div><div className="review-actions"><button className="approve" disabled={!!reviewing} onClick={() => review('welfare', r.id, 'approved')}><Check size={15}/>同意</button><button className="reject" disabled={!!reviewing} onClick={() => review('welfare', r.id, 'rejected')}><X size={15}/>驳回</button></div></div>)}
