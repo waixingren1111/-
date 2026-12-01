@@ -61,6 +61,11 @@ function Finger({x,thumb=false,grip}) {
 
 function Bowl({phase,handSide}) {
  const ref=useRef()
+ useEffect(()=>{
+  if(!ref.current)return
+  if(['cover','done','betting'].includes(phase))ref.current.position.set(0,.04,0)
+  if(phase==='uncover'||phase==='revealed')ref.current.position.set(handSide*.72,1.75,-1.42)
+ },[])
  useFrame((_,dt)=>{
   if(!ref.current)return
   const hand=new THREE.Vector3(handSide*.70,.66,-2.01)
