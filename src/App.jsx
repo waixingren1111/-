@@ -127,7 +127,7 @@ function App() {
         </label>
         <label className="field">
           <LockKeyhole size={23} />
-          <input type={showPassword ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="请输入密码" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} required minLength={6} />
+          <input type={showPassword ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="请输入密码" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} required minLength={8} />
           <button className="visibility" type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? '隐藏密码' : '显示密码'}>
             {showPassword ? <Eye size={22} /> : <EyeOff size={22} />}
           </button>
