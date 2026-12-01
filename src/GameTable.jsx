@@ -18,7 +18,7 @@ function Coin({ position, delay = 0, active }) {
     if (t < 0) return
     if (!started) {
       setStarted(true)
-      body.current.setBodyType(1, true)
+      body.current.setBodyType(0, true)
       body.current.setLinvel({x: 0.08, y: 2.1, z: 0.03}, true)
       body.current.setAngvel({x: 0.2, y: 0.3, z: 35}, true)
     }
