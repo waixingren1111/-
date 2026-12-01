@@ -8,7 +8,7 @@ import { supabase } from './lib/supabase'
 const SIDE_ANGLE={front:0,right:Math.PI/2,back:Math.PI,left:-Math.PI/2}
 const SKIN='#c98f6b', COAT='#852c32'
 
-function Coin({position,delay,active,roundKey,result,startElapsed=0}) {
+function Coin({position,delay,active,roundKey,result,startElapsed=0,seed=1}) {
  const body=useRef(), elapsed=useRef(0), launched=useRef(false)
  useEffect(()=>{
   elapsed.current=Math.max(0,startElapsed);launched.current=false
@@ -34,7 +34,7 @@ function Coin({position,delay,active,roundKey,result,startElapsed=0}) {
    launched.current=true
    body.current.setBodyType(0,true)
    if(t<.45){
-    body.current.setLinvel({x:(Math.random()-.5)*.18,y:1.25,z:(Math.random()-.5)*.18},true)
+    body.current.setLinvel({x:Math.sin(seed*12.9898)*.09,y:1.25,z:Math.cos(seed*78.233)*.09},true)
    }else{
     const angle=t<=2.5?30*t:30*2.5+30*(1-Math.exp(-.24*(t-2.5)))/.24
     body.current.setTranslation({x:position[0],y:.045,z:position[2]},true)
@@ -113,13 +113,14 @@ function Table() {
 
 function Scene({phase,resetKey,side,round,startElapsed=0}) {
  const angles=SIDE_ANGLE, angle=angles[side]
+ const roundSeed=String(round?.round_id||'').split('').reduce((sum,ch)=>sum+ch.charCodeAt(0),0)||1
  return <Canvas shadows dpr={[1,1.6]} camera={{position:[0,5.4,10],fov:38}}>
   <color attach="background" args={['#f4e8d3']}/><ambientLight intensity={.72}/><directionalLight position={[3,8,5]} intensity={2.1} castShadow shadow-mapSize={[1536,1536]}/><Environment preset="apartment"/>
   <Physics gravity={[0,-9.81,0]}>
    <Table/>
    <RigidBody type="fixed" colliders={false}><CuboidCollider args={[3.4,.08,2.15]} position={[0,-.02,0]}/></RigidBody>
-   <Coin key={'coin1-'+resetKey} position={[-.48,.17,.05]} active={phase==='spin'||phase==='reach'||phase==='lift'||phase==='cover'||phase==='done'} delay={0} roundKey={resetKey} result={phase==='uncover'||phase==='revealed'?round?.coin_one:null} startElapsed={startElapsed}/>
-   <Coin key={'coin2-'+resetKey} position={[.48,.17,.05]} active={phase==='spin'||phase==='reach'||phase==='lift'||phase==='cover'||phase==='done'} delay={1.05} roundKey={resetKey} result={phase==='uncover'||phase==='revealed'?round?.coin_two:null} startElapsed={startElapsed}/>
+   <Coin key={'coin1-'+resetKey} position={[-.48,.17,.05]} active={phase==='spin'||phase==='reach'||phase==='lift'||phase==='cover'||phase==='done'} delay={0} roundKey={resetKey} result={phase==='uncover'||phase==='revealed'?round?.coin_one:null} startElapsed={startElapsed} seed={roundSeed+1}/>
+   <Coin key={'coin2-'+resetKey} position={[.48,.17,.05]} active={phase==='spin'||phase==='reach'||phase==='lift'||phase==='cover'||phase==='done'} delay={1.05} roundKey={resetKey} result={phase==='uncover'||phase==='revealed'?round?.coin_two:null} startElapsed={startElapsed} seed={roundSeed+2}/>
    <group rotation={[0,angle,0]}>
     <Operator phase={phase} side={side}/>
     <Bowl phase={phase} handSide={side==='left'?-1:1}/>
