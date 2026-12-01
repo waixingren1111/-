@@ -19,7 +19,8 @@ function Coin({position,delay,active,roundKey,result,startElapsed=0}) {
    body.current.setLinvel({x:0,y:0,z:0},true);body.current.setAngvel({x:0,y:0,z:0},true)
   }
   if(result!==undefined&&result!==null&&body.current){
-   body.current.setRotation({x:result===1?Math.PI:0,y:0,z:0,w:1},true)
+   const faceAngle=result===1?Math.PI:0
+   body.current.setRotation({x:Math.sin(faceAngle/2),y:0,z:0,w:Math.cos(faceAngle/2)},true)
    body.current.setAngvel({x:0,y:0,z:0},true);body.current.setLinvel({x:0,y:0,z:0},true)
   }
  },[roundKey,result])
@@ -37,7 +38,7 @@ function Coin({position,delay,active,roundKey,result,startElapsed=0}) {
    }else{
     const angle=t<=2.5?30*t:30*2.5+30*(1-Math.exp(-.24*(t-2.5)))/.24
     body.current.setTranslation({x:position[0],y:.045,z:position[2]},true)
-    body.current.setRotation({x:0,y:angle,z:0,w:1},true)
+    body.current.setRotation({x:0,y:Math.sin(angle/2),z:0,w:Math.cos(angle/2)},true)
     body.current.setLinvel({x:0,y:0,z:0},true)
    }
   }
