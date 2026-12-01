@@ -205,3 +205,24 @@ button{cursor:pointer}
 .view-switch button{border:0;border-radius:16px;padding:7px 11px;background:transparent;color:#936d4d;font-size:11px}
 .view-switch button.chosen{background:#c84b2a;color:#fff}
 @media(max-width:520px){.view-switch{right:8px;top:8px;gap:2px;padding:4px}.view-switch button{padding:7px 8px;font-size:10px}}
+
+
+/* Entertainment-points betting panel */
+.bet-panel{margin:16px 0;padding:18px;border:1px solid #ead5b6;border-radius:18px;background:linear-gradient(145deg,#fffdf7,#fff5e5);box-shadow:0 12px 30px #74411b10}
+.bet-panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;color:#78432c}
+.bet-panel-head>div{display:flex;flex-direction:column;gap:4px}.bet-panel-head small{font-size:11px;color:#a98a69}.bet-panel-head strong{font-size:13px;color:#bd4c29}
+.road-list{display:flex;flex-wrap:wrap;gap:7px;min-height:34px;margin:14px 0;padding:10px;border-radius:12px;background:#f6ead8}
+.road-list>span:not(.road-empty){display:grid;place-items:center;width:30px;height:30px;border-radius:50%;font-size:12px;font-weight:900}
+.road-tong{background:#dcefe2;color:#24804a;border:1px solid #a7d4b6}.road-gan{background:#fbe3df;color:#bf4538;border:1px solid #efb7ae}.road-empty{align-self:center;color:#ae967b;font-size:11px}
+.bet-options{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.bet-choice{display:flex;align-items:center;justify-content:center;gap:10px;border:1px solid #e5d1b4;border-radius:13px;padding:14px;background:#fff;color:#855338;font-size:18px;font-weight:900}
+.bet-choice small{font-size:11px;font-weight:500;color:#a78a6a}.bet-choice.selected{border:2px solid #d75b31;background:#fff0e5;color:#b73d22;box-shadow:0 4px 14px #bd51201c}
+.bet-amount-label{display:flex;flex-direction:column;gap:7px;margin:12px 0;color:#86583c;font-size:12px}
+.bet-amount-label input{width:100%;box-sizing:border-box;border:1px solid #e5d3ba;border-radius:11px;padding:12px;background:#fff;color:#623e2c;font:inherit}
+.place-bet{width:100%;border:0;border-radius:13px;padding:13px;background:linear-gradient(100deg,#d53a24,#f08a35);color:white;font-weight:900}
+.place-bet:disabled{opacity:.55}.bet-error{margin:8px 0;color:#bd3d2e;font-size:12px}
+.bet-result{display:flex;flex-direction:column;align-items:center;gap:9px;padding:20px 10px;text-align:center;color:#75432c}
+.bet-result>b{font-size:22px}.bet-result>span,.bet-result>small{font-size:12px;color:#a48667}.bet-result>strong{font-size:28px}
+.bet-result .positive{color:#23834e}.bet-result .negative{color:#c33d31}
+.bet-result .start-round{min-width:180px;margin-top:5px}
+@media(max-width:520px){.bet-panel{padding:14px}.bet-panel-head{align-items:flex-start;flex-direction:column}.bet-choice{flex-direction:column;gap:4px}}
