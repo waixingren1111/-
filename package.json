@@ -18,7 +18,8 @@
     "@react-three/fiber": "^9.3.0",
     "@react-three/drei": "^10.7.6",
     "@react-three/rapier": "^2.2.0",
-    "@capacitor/core": "^7.4.3"
+    "@capacitor/core": "^7.4.3",
+    "@capacitor/android": "^7.4.3"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "4.7.0",
