@@ -52,8 +52,8 @@ function Bowl({phase,handSide}) {
   const centre=new THREE.Vector3(0,.04,0)
   let target=hand
   if(phase==='lift')target=lifted
-  if(['cover','done','betting','uncover','revealed'].includes(phase))target=centre
-  if(phase==='uncover')target=lifted
+  if(['cover','done','betting'].includes(phase))target=centre
+  if(phase==='uncover'||phase==='revealed')target=lifted
   ref.current.position.lerp(target,1-Math.exp(-dt*(phase==='cover'||phase==='uncover'?2.1:4.2)))
   const tilt=phase==='cover'?0:phase==='uncover'?.08:0
   ref.current.rotation.z=THREE.MathUtils.damp(ref.current.rotation.z,tilt,3,dt)
@@ -121,76 +121,139 @@ export default function GameTable({room,onBack,onSettled,initialBalance=0}) {
  const [choice,setChoice]=useState('tong'),[stake,setStake]=useState(String(limit.min))
  const [balance,setBalance]=useState(Number(initialBalance)||0),[betBusy,setBetBusy]=useState(false)
  const [round,setRound]=useState(null),[myBet,setMyBet]=useState(null),[road,setRoad]=useState([]),[betError,setBetError]=useState('')
- const [secondsLeft,setSecondsLeft]=useState(0)
+ const [secondsLeft,setSecondsLeft]=useState(0),[serverOffsetMs,setServerOffsetMs]=useState(0)
+ const settledNotified=useRef(null)
  useEffect(()=>{setBalance(Number(initialBalance)||0)},[initialBalance])
+
+ const syncServerClock=(data)=>{
+  if(data?.server_now)setServerOffsetMs(new Date(data.server_now).getTime()-Date.now())
+ }
  const loadRoad=async()=>{
   if(!supabase)return
-  const {data,error}=await supabase.from('game_room_road').select('id,round_id,outcome,created_at').eq('room_id',room.id).order('created_at',{ascending:false}).limit(30)
+  const {data,error}=await supabase.from('game_room_road').select('id,round_id,outcome,created_at')
+   .eq('room_id',room.id).order('created_at',{ascending:false}).limit(30)
   if(!error)setRoad(data||[])
  }
  useEffect(()=>{loadRoad()},[room.id])
+
+ // Polling is also active while waiting, so everyone in the room joins the same
+ // server-created round as soon as the first player presses Start.
  useEffect(()=>{
-  const durations={spin:3400,reach:800,lift:850,cover:2100,uncover:2600}
-  const next={spin:'reach',reach:'lift',lift:'cover',cover:'done',uncover:'revealed'}
-  if(!durations[phase])return
-  const timer=setTimeout(()=>setPhase(next[phase]),durations[phase])
-  return()=>clearTimeout(timer)
- },[phase,run])
- useEffect(()=>{
-  if(phase!=='done'||round||!supabase)return
-  let cancelled=false
-  ;(async()=>{
-   const {data,error}=await supabase.rpc('get_or_create_room_round',{p_room_id:room.id})
-   if(cancelled)return
-   if(error){setBetError(error.message);return}
-   setRound(data);setMyBet(null)
-   if(data.status==='settled'){await loadRoad();setPhase('uncover')}else setPhase('betting')
-  })()
-  return()=>{cancelled=true}
- },[phase,round,room.id])
- useEffect(()=>{
-  if(!round?.round_id||round.status==='settled')return
-  let cancelled=false
+  if(!supabase)return
+  let cancelled=false,busy=false
   const poll=async()=>{
-   const {data,error}=await supabase.rpc('get_room_round_state',{p_room_id:room.id,p_round_id:round.round_id})
-   if(cancelled)return
-   if(error){setBetError(error.message);return}
-   setRound(data)
-   if(data.my_bet){
-    setMyBet(data.my_bet)
-    if(data.my_bet.balance_after!==undefined)setBalance(Number(data.my_bet.balance_after))
-   }
-   if(data.status==='settled'){
-    setPhase('uncover');await loadRoad();onSettled?.()
-   }
+   if(busy)return
+   busy=true
+   try{
+    const {data,error}=await supabase.rpc('get_room_round_state',{
+     p_room_id:room.id,p_round_id:round?.round_id||null
+    })
+    if(cancelled)return
+    if(error){setBetError(error.message);return}
+    syncServerClock(data)
+    if(data.status==='waiting'){if(!round)setPhase('ready');return}
+    setRound(current=>current?.round_id===data.round_id?{...current,...data}:data)
+    if(data.my_bet){
+     setMyBet(data.my_bet)
+     if(data.my_bet.balance_after!==undefined&&data.my_bet.balance_after!==null)
+      setBalance(Number(data.my_bet.balance_after))
+    }else if(data.status==='betting'||data.status==='revealing')setMyBet(null)
+    if(data.status==='settled'){
+     if(settledNotified.current!==data.round_id){
+      settledNotified.current=data.round_id
+      await loadRoad()
+      onSettled?.()
+     }
+    }
+   }finally{busy=false}
   }
   poll()
-  const timer=setInterval(poll,2000)
+  const timer=setInterval(poll,1000)
   return()=>{cancelled=true;clearInterval(timer)}
- },[round?.round_id,round?.status,room.id])
+ },[round?.round_id,room.id])
+
  useEffect(()=>{
-  if(!round?.betting_ends_at||round.status!=='betting')return
-  const tick=()=>setSecondsLeft(Math.max(0,Math.ceil((new Date(round.betting_ends_at).getTime()-Date.now())/1000)))
-  tick();const timer=setInterval(tick,500);return()=>clearInterval(timer)
- },[round?.betting_ends_at,round?.status])
- const start=()=>{setBetError('');setRound(null);setMyBet(null);setRun(v=>v+1);setPhase('spin')}
+  if(!round?.round_id)return
+  setRun(v=>v+1)
+ },[round?.round_id])
+
+ // The entire animation and betting window are derived from server timestamps.
+ // Client refreshes and late joins therefore see the same phase and countdown.
+ useEffect(()=>{
+  if(!round?.round_id){setPhase('ready');setSecondsLeft(0);return}
+  const tick=()=>{
+   const now=Date.now()+serverOffsetMs
+   const start=Date.parse(round.started_at||round.created_at||0)
+   const betStart=Date.parse(round.betting_starts_at||0)
+   const betEnd=Date.parse(round.betting_ends_at||0)
+   let next='ready'
+   if(round.status==='settled')next='revealed'
+   else if(round.status==='revealing')next='uncover'
+   else if(round.status==='betting'){
+    const elapsed=(now-start)/1000
+    if(now>=betEnd)next='uncover'
+    else if(now>=betStart)next='betting'
+    else if(elapsed<3.4)next='spin'
+    else if(elapsed<4.2)next='reach'
+    else if(elapsed<5.05)next='lift'
+    else next='cover'
+   }
+   setPhase(current=>current===next?current:next)
+   setSecondsLeft(Number.isFinite(betEnd)?Math.max(0,Math.ceil((betEnd-now)/1000)):0)
+  }
+  tick()
+  const timer=setInterval(tick,100)
+  return()=>clearInterval(timer)
+ },[round?.round_id,round?.status,round?.started_at,round?.betting_starts_at,round?.betting_ends_at,serverOffsetMs])
+
+ const start=async()=>{
+  if(!supabase||betBusy)return
+  setBetBusy(true);setBetError('')
+  try{
+   const {data,error}=await supabase.rpc('start_or_join_room_round',{p_room_id:room.id})
+   if(error)throw error
+   syncServerClock(data)
+   setRound(data);setMyBet(null)
+  }catch(error){setBetError(error.message||'无法开始本房间游戏，请重试。')}
+  finally{setBetBusy(false)}
+ }
+
+ // After each result has been visible for 2.6 seconds, join/create the next
+ // shared round. Concurrent clients are serialized by a room advisory lock.
+ useEffect(()=>{
+  if(phase!=='revealed'||!round?.round_id||!supabase)return
+  let cancelled=false
+  const timer=setTimeout(async()=>{
+   try{
+    const {data,error}=await supabase.rpc('start_or_join_room_round',{p_room_id:room.id})
+    if(cancelled)return
+    if(error)throw error
+    syncServerClock(data)
+    setRound(data);setMyBet(null);setBetError('')
+   }catch(error){if(!cancelled)setBetError(error.message||'正在连接下一局，请稍候。')}
+  },2600)
+  return()=>{cancelled=true;clearTimeout(timer)}
+ },[phase,round?.round_id,room.id])
+
  const placeBet=async()=>{
   const amount=Number(stake)
   if(!Number.isSafeInteger(amount)||amount<limit.min||amount>limit.max){setBetError('本房间下注范围为 '+limit.min+' 至 '+limit.max+' 分。');return}
   if(amount>balance){setBetError('积分余额不足。');return}
-  if(!round?.round_id){setBetError('正在连接本房间局次，请稍候。');return}
+  if(!round?.round_id||phase!=='betting'){setBetError('当前尚未开放下注或本局已经封盘。');return}
   if(!supabase){setBetError('游戏服务尚未连接。');return}
   setBetBusy(true);setBetError('')
   try{
-   const {data,error}=await supabase.rpc('place_entertainment_bet',{p_room_id:room.id,p_round_id:round.round_id,p_choice:choice,p_stake:amount})
+   const {data,error}=await supabase.rpc('place_entertainment_bet',{
+    p_room_id:room.id,p_round_id:round.round_id,p_choice:choice,p_stake:amount
+   })
    if(error)throw error
    setMyBet({choice:data.choice,stake:data.stake,status:'accepted'})
-   setBalance(Number(data.balance));setPhase('betting')
+   setBalance(Number(data.balance))
   }catch(error){setBetError(error.message||'下注失败，请重试。')}
   finally{setBetBusy(false)}
  }
  const cancelBet=async()=>{
-  if(!round?.round_id||secondsLeft<=5||!supabase)return
+  if(!round?.round_id||secondsLeft<=5||!supabase||betBusy)return
   setBetBusy(true);setBetError('')
   try{
    const {data,error}=await supabase.rpc('cancel_entertainment_bet',{p_round_id:round.round_id})
@@ -200,32 +263,82 @@ export default function GameTable({room,onBack,onSettled,initialBalance=0}) {
   }catch(error){setBetError(error.message||'取消失败，请重试。')}
   finally{setBetBusy(false)}
  }
- useEffect(()=>{
-  if(phase!=='revealed')return
-  const timer=setTimeout(()=>{
-   setRound(null);setMyBet(null);setBetError('');setRun(v=>v+1);setPhase('spin')
-  },2600)
-  return()=>clearTimeout(timer)
- },[phase])
- const phaseText={ready:'等待玩家点击开始',spin:'第一枚先转，第二枚紧接着高速旋转',reach:'右手手心向下，贴近碗底',lift:'右手抓稳碗底，提起并移向桌心',cover:'垂直扣碗，碗沿平稳落在桌面中央',done:'动作完成，正在同步本房间局次',uncover:'倒计时结束，角色正在揭开碗盖',betting:'本房间统一开放下注',revealed:'本房间统一开奖结果已揭晓'}
+
+ const phaseText={
+  ready:'等待首位玩家开始本房间',
+  spin:'第一枚硬币先转，第二枚紧接着高速旋转',
+  reach:'操作员伸出右手，手心向下贴近碗底',
+  lift:'右手抓稳碗底，提起并移向桌面中央',
+  cover:'碗口垂直落桌，扣住两枚硬币',
+  uncover:'30秒倒计时结束，操作员正在揭碗',
+  betting:'本房间统一开放下注',
+  revealed:'本房间统一开奖结果已揭晓'
+ }
  const outcomeLabel=round?.outcome==='tong'?'通':'淦'
  const won=myBet&&myBet.choice===round?.outcome
  const personalNet=Number(myBet?.net_result||0)
+ const isActive=['spin','reach','lift','cover','uncover'].includes(phase)
  return <section className="game-room">
-  <header className="game-room-head"><button onClick={onBack} className="room-back">‹ 返回大厅</button><div><b>{room.label}</b><small>底分 {room.base} 分</small></div><span className="live-dot">多人共享局次</span></header>
-  <div className="game-stage"><Scene phase={phase} resetKey={run} side={side} round={round}/><div className="view-switch" aria-label="选择操作员方位">{[['front','正面'],['right','右侧'],['back','背面'],['left','左侧']].map(([id,label])=><button key={id} className={side===id?'chosen':''} onClick={()=>setSide(id)}>{label}</button>)}</div><div className="stage-caption"><span className="stage-dot"/>{phaseText[phase]}</div></div>
-  <div className="game-controls"><div><b>押宝 · {round?.round_no?('第 '+round.round_no+' 局'):'等待开局'}</b><small>同一房间所有玩家共用开奖结果；三个房间独立开奖</small></div>{phase==='ready'&&<button className="start-round" onClick={start}>进入游戏并开始</button>}{['spin','reach','lift','cover','done'].includes(phase)&&<button className="start-round" disabled>角色操作中…</button>}</div>
+  <header className="game-room-head">
+   <button onClick={onBack} className="room-back">‹ 返回大厅</button>
+   <div><b>{room.label}</b><small>底分 {room.base} 分</small></div>
+   <span className="live-dot">多人共享局次</span>
+  </header>
+  <div className="game-stage">
+   <Scene phase={phase} resetKey={run} side={side} round={round}/>
+   <div className="view-switch" aria-label="选择操作员方位">
+    {[['front','正面'],['right','右侧'],['back','背面'],['left','左侧']].map(([id,label])=>
+     <button key={id} className={side===id?'chosen':''} onClick={()=>setSide(id)}>{label}</button>)}
+   </div>
+   <div className="stage-caption"><span className="stage-dot"/>{phaseText[phase]}</div>
+  </div>
+  <div className="game-controls">
+   <div><b>押宝 · {round?.round_no?('第 '+round.round_no+' 局'):'等待开局'}</b>
+    <small>全房间统一动作、倒计时和开奖结果；其他房间独立运行</small></div>
+   {phase==='ready'&&!round&&<button className="start-round" onClick={start} disabled={betBusy}>{betBusy?'连接中…':'进入游戏并开始'}</button>}
+   {isActive&&<button className="start-round" disabled>全房间同步进行中…</button>}
+  </div>
   {(phase==='betting'||phase==='revealed')&&<section className="bet-panel">
-   <div className="bet-panel-head"><div><b>本房间宝路</b><small>相同为通 · 不同为淦</small></div><strong>余额 {balance.toLocaleString('zh-CN')} 分</strong></div>
-   <div className="round-status"><b>第 {round?.round_no||'—'} 局</b><span>{phase==='revealed'?'已开奖':'封盘倒计时 '+secondsLeft+' 秒'}</span><small>本房间玩家共同参与，其他房间独立运行</small></div>
-   <div className="road-list">{road.length?road.slice().reverse().map((r)=><span key={r.round_id||r.id} title="本房间共同开奖结果" className={r.outcome==='tong'?'road-tong':'road-gan'}>{r.outcome==='tong'?'通':'淦'}</span>):<span className="road-empty">暂无开奖记录</span>}</div>
-   {phase==='betting'&&(!myBet||myBet.status==='cancelled')?<><label className="bet-amount-label">先输入下注积分（{limit.min}–{limit.max} 分）<input type="number" min={limit.min} max={limit.max} step="1" value={stake} onChange={e=>setStake(e.target.value)}/></label><div className="bet-options"><button className={choice==='tong'?'bet-choice selected':'bet-choice'} onClick={()=>setChoice('tong')}>通 <small>赔率 1:1</small></button><button className={choice==='gan'?'bet-choice selected':'bet-choice'} onClick={()=>setChoice('gan')}>淦 <small>赔率 1:0.95</small></button></div>
+   <div className="bet-panel-head">
+    <div><b>本房间宝路</b><small>两枚相同为通 · 两枚不同为淦</small></div>
+    <strong>余额 {balance.toLocaleString('zh-CN')} 分</strong>
+   </div>
+   <div className="round-status">
+    <b>第 {round?.round_no||'—'} 局</b>
+    <span>{phase==='revealed'?'已开奖':'封盘倒计时 '+secondsLeft+' 秒'}</span>
+    <small>倒计时30秒；最后5秒锁定下注和取消</small>
+   </div>
+   <div className="road-list">
+    {road.length?road.slice().reverse().map(r=><span key={r.round_id||r.id} title="本房间共同开奖结果" className={r.outcome==='tong'?'road-tong':'road-gan'}>{r.outcome==='tong'?'通':'淦'}</span>):<span className="road-empty">暂无开奖记录</span>}
+   </div>
+   {phase==='betting'&&(!myBet||myBet.status==='cancelled')?<>
+    <label className="bet-amount-label">先输入下注积分（{limit.min}–{limit.max} 分）
+     <input type="number" min={limit.min} max={limit.max} step="1" value={stake} onChange={e=>setStake(e.target.value)}/>
+    </label>
+    <div className="bet-options">
+     <button className={choice==='tong'?'bet-choice selected':'bet-choice'} onClick={()=>setChoice('tong')}>通 <small>赔率 1:1</small></button>
+     <button className={choice==='gan'?'bet-choice selected':'bet-choice'} onClick={()=>setChoice('gan')}>淦 <small>赔率 1:0.95</small></button>
+    </div>
     {betError&&<p className="bet-error" role="alert">{betError}</p>}
-    <button className="place-bet" onClick={placeBet} disabled={betBusy||secondsLeft<=0}>{betBusy?'提交中…':secondsLeft<=0?'本局封盘中…':'确认下注'}</button>
-   </>:phase==='betting'?<div className="bet-result"><b>已成功参与本局</b><span>你的选择：{myBet.choice==='tong'?'通':'淦'} · 下注 {Number(myBet.stake).toLocaleString('zh-CN')} 分</span><small>{secondsLeft>5?'最后5秒前可取消，取消后积分立即退回。':'最后5秒锁定，不能再取消。'}</small>{secondsLeft>5&&<button className="room-back" onClick={cancelBet} disabled={betBusy}>取消本次下注并退回积分</button>}</div>
-   :<div className="bet-result"><b>本房间开奖结果：{outcomeLabel}</b><span>两枚硬币：{round?.coin_one===round?.coin_two?'相同':'不同'} · {round?.coin_one===0?'正面':'反面'} / {round?.coin_two===0?'正面':'反面'}</span>{myBet?<><strong className={personalNet>=0?'positive':'negative'}>{personalNet>0?'+':''}{personalNet.toLocaleString('zh-CN')} 分</strong><span>{won?'本局猜中':'本局未猜中'} · 你的下注 {myBet.choice==='tong'?'通':'淦'} {Number(myBet.stake).toLocaleString('zh-CN')} 分</span><small>{Number(myBet.rake||0)>0?'本局后台抽水 '+myBet.rake+' 分':'本局无抽水'}</small></>:<span>你没有参与本局，本局结果仅供查看。</span>}</div>}
+    <button className="place-bet" onClick={placeBet} disabled={betBusy||secondsLeft<=0}>
+     {betBusy?'提交中…':secondsLeft<=0?'本局封盘中…':'确认下注'}
+    </button>
+   </>:phase==='betting'?<div className="bet-result">
+    <b>已成功参与本局</b>
+    <span>你的选择：{myBet.choice==='tong'?'通':'淦'} · 下注 {Number(myBet.stake).toLocaleString('zh-CN')} 分</span>
+    <small>{secondsLeft>5?'最后5秒前可取消，取消后积分立即退回。':'最后5秒锁定，不能再取消。'}</small>
+    {secondsLeft>5&&<button className="room-back" onClick={cancelBet} disabled={betBusy}>取消本次下注并退回积分</button>}
+   </div>:<div className="bet-result">
+    <b>本房间开奖结果：{outcomeLabel}</b>
+    <span>两枚硬币：{round?.coin_one===round?.coin_two?'相同':'不同'} · {round?.coin_one===0?'正面':'反面'} / {round?.coin_two===0?'正面':'反面'}</span>
+    {myBet?<><strong className={personalNet>=0?'positive':'negative'}>{personalNet>0?'+':''}{personalNet.toLocaleString('zh-CN')} 分</strong>
+     <span>{won?'本局猜中':'本局未猜中'} · 你的下注 {myBet.choice==='tong'?'通':'淦'} {Number(myBet.stake).toLocaleString('zh-CN')} 分</span>
+     <small>{Number(myBet.rake||0)>0?'本局后台抽水 '+myBet.rake+' 分':'本局无抽水'}</small>
+    </>:<span>你没有参与本局，本局结果仅供查看。</span>}
+    <small>下一局将自动开始，无需再次点击。</small>
+   </div>}
    <p className="game-disclaimer">仅限不可提现、不可转账、不可兑换奖品的娱乐积分；禁止现金交易。</p>
   </section>}
-  <p className="game-disclaimer">本房间开奖结果由服务端统一生成，玩家个人下注记录独立保存。</p>
+  <p className="game-disclaimer">本房间开奖结果由服务器统一生成，玩家个人下注记录独立保存。</p>
  </section>
 }
