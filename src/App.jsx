@@ -70,6 +70,7 @@ function App() {
       if (adminError) throw adminError
       const adminMode = Boolean(adminRow)
       setIsAdmin(adminMode)
+      setAdminView(adminMode)
       setProfileName(profile?.username || user.user_metadata?.username || '玩家')
 
       if (adminMode) {
