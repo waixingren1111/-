@@ -8,7 +8,7 @@ import { isSupabaseConfigured, supabase } from './lib/supabase'
 import GameTable from './GameTable.jsx'
 
 function TreasureMark() {
-  return <img className="app-mark" src="/bao-icon.png" alt="押宝图标" />
+  return <img className="app-mark" src={`${import.meta.env.BASE_URL}bao-icon.png`} alt="押宝图标" />
 }
 
 const fmt = (n) => Number(n || 0).toLocaleString('zh-CN')
