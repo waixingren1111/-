@@ -7,7 +7,7 @@ import {
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 
 function TreasureMark() {
-  return <img className="app-mark" src="/bao-icon.png" alt="押宝图标" />
+  return <img className="app-mark" src="/bao-icon.svg" alt="押宝图标" />
 }
 
 const fmt = (n) => Number(n || 0).toLocaleString('zh-CN')
