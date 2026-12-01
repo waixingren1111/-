@@ -123,7 +123,7 @@ export default function GameTable({room,onBack,onSettled,initialBalance=0}) {
  useEffect(()=>{setBalance(Number(initialBalance)||0)},[initialBalance])
  const loadRoad=async()=>{
   if(!supabase)return
-  const {data}=await supabase.from('game_bets').select('id,outcome,created_at').eq('room_id',room.id).order('created_at',{ascending:false}).limit(20)
+  const {data}=await supabase.from('game_room_road').select('id,outcome,created_at').eq('room_id',room.id).order('created_at',{ascending:false}).limit(30)
   setRoad(data||[])
  }
  useEffect(()=>{loadRoad()},[room.id])
