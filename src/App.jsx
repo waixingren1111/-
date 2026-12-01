@@ -59,44 +59,21 @@ function App() {
         setMessage('两次输入的密码不一致。')
         return
       }
-      // Supabase Auth uses an internal, non-deliverable identifier. Players only see and enter a username.
-      const internalEmail = `${cleanUsername.toLowerCase()}@accounts.yabao.invalid`
-      if (mode === 'register') {
-        const { data, error } = await supabase.auth.signUp({
-          email: internalEmail,
+      const { data, error } = await supabase.functions.invoke('username-auth', {
+        body: {
+          action: mode === 'register' ? 'register' : 'login',
+          username: cleanUsername,
           password,
-          options: { data: { username: cleanUsername } },
-        })
-        if (error) throw error
-        if (data.session && data.user) {
-          const { error: profileError } = await supabase.from('profiles').upsert({
-            id: data.user.id,
-            username: cleanUsername,
-            updated_at: new Date().toISOString(),
-          })
-          if (profileError) throw profileError
-          setMessage('注册成功，正在进入游戏……')
-        } else {
-          setMessage('账号已创建，但 Supabase 仍要求邮箱验证。请先在后台关闭 Email confirmations，再让玩家注册。')
-          setMode('login')
-        }
-      } else {
-        const { data, error } = await supabase.auth.signInWithPassword({
-          email: internalEmail,
-          password,
-        })
-        if (error) throw error
-        const displayName = data.user?.user_metadata?.username
-        if (data.user && displayName) {
-          const { error: profileError } = await supabase.from('profiles').upsert({
-            id: data.user.id,
-            username: displayName,
-            updated_at: new Date().toISOString(),
-          })
-          if (profileError) throw profileError
-        }
-        setMessage('')
-      }
+        },
+      })
+      if (error) throw error
+      if (data?.error) throw new Error(data.error)
+      if (!data?.session) throw new Error('登录服务未返回有效会话，请稍后重试。')
+      const { error: sessionError } = await supabase.auth.setSession(data.session)
+      if (sessionError) throw sessionError
+      setMessage(mode === 'register' ? '注册成功，正在进入游戏……' : '')
+      setPassword('')
+      setConfirmPassword('')
     } catch (error) {
       setMessage(error.message || '操作失败，请稍后重试。')
     } finally {
