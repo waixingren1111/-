@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Canvas, useFrame } from '@react-three/fiber'
+import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { ContactShadows, Environment, OrbitControls } from '@react-three/drei'
 import { Physics, RigidBody, CuboidCollider } from '@react-three/rapier'
 import * as THREE from 'three'
@@ -8,7 +8,7 @@ import { supabase } from './lib/supabase'
 const SIDE_ANGLE={front:0,right:Math.PI/2,back:Math.PI,left:-Math.PI/2}
 const SKIN='#c98f6b', COAT='#852c32'
 
-function Coin({position,delay,active,roundKey,result,startElapsed=0,seed=1}) {
+function Coin({position,delay,active,roundKey,result,startElapsed=0,seed=1,visible=true}) {
  const body=useRef(), elapsed=useRef(0), launched=useRef(false)
  useEffect(()=>{
   elapsed.current=Math.max(0,startElapsed);launched.current=false
@@ -44,7 +44,7 @@ function Coin({position,delay,active,roundKey,result,startElapsed=0,seed=1}) {
   }
   body.current.setAngvel({x:0,y:speed,z:0},true)
  })
- return <RigidBody ref={body} type="dynamic" colliders="cuboid" position={position} friction={0.82} restitution={0.16} linearDamping={0.16} angularDamping={0.04}>
+ return <RigidBody ref={body} type="dynamic" colliders="cuboid" position={position} friction={0.82} restitution={0.16} linearDamping={0.16} angularDamping={0.04} visible={visible}>
   <mesh castShadow receiveShadow><cylinderGeometry args={[0.34,0.34,0.055,64]}/><meshStandardMaterial color="#e7e8e3" metalness={0.78} roughness={0.28}/></mesh>
   <mesh rotation={[Math.PI/2,0,0]} position={[0,0.029,0]}><torusGeometry args={[0.27,0.012,8,64]}/><meshStandardMaterial color="#aeb5b6" metalness={0.9} roughness={0.25}/></mesh>
   <mesh position={[0,0.031,0]} rotation={[-Math.PI/2,0,0]}><circleGeometry args={[0.19,48]}/><meshStandardMaterial color="#d2d6d3" metalness={0.8} roughness={0.3}/></mesh>
@@ -158,6 +158,17 @@ function Table() {
  </group>
 }
 
+function CameraMotion({phase}) {
+ const {camera}=useThree()
+ useFrame((_,dt)=>{
+  const close=['spin','reach','lift'].includes(phase)
+  const destination=new THREE.Vector3(0,close?3.25:5.0,close?5.9:10.5)
+  camera.position.lerp(destination,1-Math.exp(-dt*(close?2.6:2.2)))
+  camera.lookAt(0,close?.12:.9,0)
+ })
+ return null
+}
+
 function Scene({phase,resetKey,side,round,startElapsed=0}) {
  const angles=SIDE_ANGLE, angle=angles[side]
  const roundSeed=String(round?.round_id||'').split('').reduce((sum,ch)=>sum+ch.charCodeAt(0),0)||1
@@ -192,6 +203,19 @@ export default function GameTable({room,onBack,onSettled,initialBalance=0}) {
  const [secondsLeft,setSecondsLeft]=useState(0),[serverOffsetMs,setServerOffsetMs]=useState(0)
  const settledNotified=useRef(null)
  useEffect(()=>{setBalance(Number(initialBalance)||0)},[initialBalance])
+
+ // Host dialogue: captions remain visible even if the device has no Chinese TTS voice.
+ useEffect(()=>{
+  if(typeof window==='undefined'||!window.speechSynthesis||typeof window.SpeechSynthesisUtterance==='undefined')return
+  const line=phase==='ready'?'老板，您来了！祝您多多赢钱':phase==='spin'?'老板，哪我就开始弹宝了！您可看好哦！':null
+  if(!line)return
+  try{
+   window.speechSynthesis.cancel()
+   const utterance=new window.SpeechSynthesisUtterance(line)
+   utterance.lang='zh-CN';utterance.rate=.92;utterance.pitch=.9
+   window.speechSynthesis.speak(utterance)
+  }catch(error){/* Text dialogue remains available when device speech is unsupported. */}
+ },[phase,round?.round_id])
 
  // Wallet balance is shared with the lobby and administrator-approved point
  // requests. Subscribe while in a room so the room header updates immediately.
@@ -374,10 +398,7 @@ export default function GameTable({room,onBack,onSettled,initialBalance=0}) {
   </header>
   <div className="game-stage">
    <Scene phase={phase} resetKey={run} side={side} round={round} startElapsed={animationElapsed}/>
-   <div className="view-switch" aria-label="选择操作员方位">
-    {[['front','正面'],['right','右侧'],['back','背面'],['left','左侧']].map(([id,label])=>
-     <button key={id} className={side===id?'chosen':''} onClick={()=>setSide(id)}>{label}</button>)}
-   </div>
+   <div className="host-dialogue" aria-live="polite">{phase==='ready'?'老板，您来了！祝您多多赢钱':phase==='spin'?'老板，哪我就开始弹宝了！您可看好哦！':phase==='betting'?'老板，请看好碗，选好下注。':phase==='uncover'?'老板，看好了，我现在慢慢揭开。':phase==='revealed'?'开了！祝老板下局好运！':'请老板看好，马上开始。'}</div>
    <div className="stage-caption"><span className="stage-dot"/>{phaseText[phase]}</div>
   </div>
   <div className="game-controls">
