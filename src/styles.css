@@ -706,3 +706,24 @@ button{cursor:pointer}
   .player-dashboard .lobby-side-nav button{flex:1 1 0;min-width:0;padding:8px 3px;font-size:11px;gap:4px}
   .player-dashboard .lobby-side-nav button svg{width:14px;height:14px;flex-shrink:0}
 }
+
+
+/* Player lobby backdrop: white base with deep-red atmospheric lighting; keep controls unchanged. */
+.player-dashboard .lobby-shell.vault-lobby{
+  background:
+    radial-gradient(ellipse at 50% 8%,#fffdfd 0%,#f7eeee 34%,#ead9dc 62%,#2b1119 100%);
+  color:#4b1722;
+}
+.player-dashboard .lobby-shell.vault-lobby::before{
+  color:#8e2638;
+  opacity:.09;
+}
+.player-dashboard .lobby-shell.vault-lobby::after{
+  opacity:.34;
+  background:
+    radial-gradient(ellipse at 8% 22%,#ffffffb8 0%,transparent 34%),
+    radial-gradient(ellipse at 92% 30%,#a51f3b66 0%,transparent 38%),
+    radial-gradient(ellipse at 50% 100%,#260b14d9 0%,transparent 58%),
+    radial-gradient(circle at 12% 26%,transparent 0 24px,#a72d43 25px 26px,transparent 27px),
+    radial-gradient(circle at 88% 48%,transparent 0 34px,#8e2638 35px 36px,transparent 37px);
+}
