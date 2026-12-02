@@ -372,7 +372,6 @@ function App() {
               supportSending={supportSending} sendSupportMessage={sendSupportMessage} refreshSupportMessages={refreshSupportMessages} />
           ) : (
             <section className="player-tool-page"><button onClick={() => setPlayerView('lobby')}>‹ 返回游戏大厅</button></section>
-          )
           )}
           {isAdmin && <footer className="dash-footer">押宝 · 积分仅用于游戏内记录与管理</footer>}
         </div>
