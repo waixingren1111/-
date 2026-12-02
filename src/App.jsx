@@ -7,6 +7,7 @@ import {
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import GameTable from './GameTable.jsx'
 import LobbyScene from './LobbyScene.jsx'
+import PlayerTools from './PlayerTools.jsx'
 
 function TreasureMark() {
   return <img className="app-mark" src={`${import.meta.env.BASE_URL}bao-icon.png`} alt="押宝图标" />
@@ -348,51 +349,18 @@ function App() {
               {dataError && <div className="notice error">{dataError}</div>}
               <p className="lobby-footnote">进入房间无需积分；只有确认下注时才会检查余额并生成游戏记录。</p>
             </section>
+          ) : !isAdmin && ['wallet','ledger','welfare','support'].includes(playerView) ? (
+            <PlayerTools view={playerView} setView={setPlayerView} profileName={profileName} wallet={wallet}
+              pointRequests={pointRequests} welfareRequests={welfareRequests} ledger={ledger} gameRecords={gameRecords}
+              requestType={requestType} setRequestType={setRequestType} requestAmount={requestAmount} setRequestAmount={setRequestAmount}
+              requestNote={requestNote} setRequestNote={setRequestNote} welfareAmount={welfareAmount} setWelfareAmount={setWelfareAmount}
+              welfareNote={welfareNote} setWelfareNote={setWelfareNote} submitting={submitting}
+              createPointRequest={createPointRequest} createWelfareRequest={createWelfareRequest} user={user}
+              supportMessages={supportMessages} supportInput={supportInput} setSupportInput={setSupportInput}
+              supportSending={supportSending} sendSupportMessage={sendSupportMessage} refreshSupportMessages={refreshSupportMessages} />
           ) : (
-            <>
-              <div className="wallet-nav"><button onClick={() => setPlayerView('lobby')}>‹ 返回游戏大厅</button></div>
-              <div className="dash-title-row"><div><span className="eyebrow">PLAYER WALLET</span><h1>欢迎回来，{profileName}</h1><p>在这里查看积分、提交申请和核对记录。</p></div>{isAdmin && <span className="admin-chip"><Shield size={15}/>管理员账号</span>}</div>
-              <section className="wallet-hero">
-                <div className="wallet-label"><Wallet size={19}/>我的游戏积分</div>
-                <div className="wallet-balance">{fmt(balance)}</div>
-                <div className="wallet-foot">钱包余额 · 更新于 {dateFmt(wallet?.updated_at)}</div>
-              </section>
-              <div className="player-form-grid">
-                <section className="panel"><div className="panel-heading"><h2><ArrowUpFromLine size={19}/>上分 / 下分申请</h2></div>
-                  <form className="request-form" onSubmit={createPointRequest}>
-                    <div className="segmented"><button type="button" className={requestType === 'credit' ? 'selected' : ''} onClick={() => setRequestType('credit')}>申请上分</button><button type="button" className={requestType === 'debit' ? 'selected' : ''} onClick={() => setRequestType('debit')}>申请下分</button></div>
-                    <label>申请积分<input type="number" min="1" step="1" value={requestAmount} onChange={(e) => setRequestAmount(e.target.value)} placeholder="请输入整数积分" required/></label>
-                    <label>备注（选填）<input value={requestNote} onChange={(e) => setRequestNote(e.target.value)} placeholder="填写申请说明"/></label>
-                    <button className="form-submit" disabled={submitting}>{submitting ? '提交中…' : '提交申请'}</button>
-                  </form>
-                </section>
-                <section className="panel"><div className="panel-heading"><h2><Gift size={19}/>福利申请</h2></div>
-                  <form className="request-form" onSubmit={createWelfareRequest}>
-                    <label>申请积分<input type="number" min="1" step="1" value={welfareAmount} onChange={(e) => setWelfareAmount(e.target.value)} placeholder="请输入福利积分" required/></label>
-                    <label>申请说明<input value={welfareNote} onChange={(e) => setWelfareNote(e.target.value)} placeholder="填写福利申请原因"/></label>
-                    <button className="form-submit" disabled={submitting}>{submitting ? '提交中…' : '提交福利申请'}</button>
-                  </form>
-                </section>
-              </div>
-              <section className="panel"><div className="panel-heading"><h2><ClipboardList size={19}/>我的申请记录</h2></div>
-                <div className="table-wrap"><table className="admin-table"><thead><tr><th>类型</th><th>积分</th><th>备注</th><th>状态</th><th>申请时间</th><th>审核时间</th></tr></thead><tbody>
-                  {[...pointRequests.map((r) => ({...r, kind:r.request_type === 'credit' ? '上分' : '下分'})), ...welfareRequests.map((r) => ({...r,kind:'福利'}))].sort((a,b) => new Date(b.created_at)-new Date(a.created_at)).map((r) => <tr key={r.id}><td>{r.kind}</td><td>{fmt(r.amount)}</td><td>{r.note || '—'}</td><td><span className={'status-pill ' + r.status}>{statusLabel(r.status)}</span></td><td>{dateFmt(r.created_at)}</td><td>{dateFmt(r.reviewed_at)}</td></tr>)}
-                  {pointRequests.length + welfareRequests.length === 0 && <tr><td colSpan="6" className="empty-cell">还没有申请记录。</td></tr>}
-                </tbody></table></div>
-              </section>
-              <section className="panel"><div className="panel-heading"><h2><History size={19}/>积分流水</h2><span>累计变动 {fmt(ledger.reduce((sum,r) => sum + Math.abs(Number(r.delta)),0))}</span></div>
-                <div className="table-wrap"><table className="admin-table"><thead><tr><th>类型</th><th>变动</th><th>变动后余额</th><th>说明</th><th>时间</th></tr></thead><tbody>
-                  {ledger.map((r) => <tr key={r.id}><td>{sourceLabel(r.source)}</td><td className={r.delta >= 0 ? 'positive' : 'negative'}>{r.delta > 0 ? '+' : ''}{fmt(r.delta)}</td><td>{fmt(r.balance_after)}</td><td>{r.note || '—'}</td><td>{dateFmt(r.created_at)}</td></tr>)}
-                  {ledger.length === 0 && <tr><td colSpan="5" className="empty-cell">暂无积分流水。</td></tr>}
-                </tbody></table></div>
-              </section>
-              <section className="panel"><div className="panel-heading"><h2><TrendingUp size={19}/>游戏输赢</h2><span>累计 {fmt(gameRecords.reduce((sum,r) => sum + Number(r.net_result || 0),0))}</span></div>
-                <div className="table-wrap"><table className="admin-table"><thead><tr><th>游戏</th><th>下注</th><th>本局输赢</th><th>时间</th></tr></thead><tbody>
-                  {gameRecords.map((r) => <tr key={r.id}><td>{r.game_name}</td><td>{fmt(r.stake)}</td><td className={r.net_result >= 0 ? 'positive' : 'negative'}>{r.net_result > 0 ? '+' : ''}{fmt(r.net_result)}</td><td>{dateFmt(r.created_at)}</td></tr>)}
-                  {gameRecords.length === 0 && <tr><td colSpan="4" className="empty-cell">暂时还没有游戏记录。</td></tr>}
-                </tbody></table></div>
-              </section>
-            </>
+            <section className="player-tool-page"><button onClick={() => setPlayerView('lobby')}>‹ 返回游戏大厅</button></section>
+          )
           )}
           {isAdmin && <footer className="dash-footer">押宝 · 积分仅用于游戏内记录与管理</footer>}
         </div>
