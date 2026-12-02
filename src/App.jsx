@@ -288,24 +288,28 @@ function App() {
             </>
           ) : !isAdmin && playerView === 'room' && selectedRoom ? (
             <GameTable room={selectedRoom} initialBalance={wallet?.balance ?? 0} onSettled={loadDashboard} onBack={() => { loadDashboard(); setSelectedRoom(null); setPlayerView('lobby') }} />
-          ) : !isAdmin && playerView === 'lobby' ? (
+           ) : !isAdmin && playerView === 'lobby' ? (
             <section className="lobby-shell vault-lobby">
-              <nav className="lobby-top-menu">
-                <div className="lobby-top-brand"><TreasureMark/><span>梦幻宝库</span></div>
-                <div className="lobby-top-links">
-                  <button className="selected" onClick={() => setPlayerView('lobby')}>游戏大厅</button>
-                  <button onClick={() => setPlayerView('wallet')}>钱包管理</button>
-                  <button onClick={() => setPlayerView('wallet')}>积分流水</button>
-                  <button onClick={() => setPlayerView('wallet')}>福利申请</button>
+              <header className="lobby-player-header">
+                <div className="lobby-player-brand"><TreasureMark/><div><b>押宝游戏大厅</b><small>好运开启 · 欢乐每一刻</small></div></div>
+                <div className="lobby-player-identity">
+                  <span>玩家用户名：<b>{profileName || username || '玩家'}</b></span>
+                  <span>剩余积分：<b>{fmt(wallet?.balance ?? 0)}</b></span>
                 </div>
-                <div className="lobby-top-account"><span>我的积分 <b>{fmt(wallet?.balance ?? 0)}</b></span><button onClick={signOut}><LogOut size={15}/>退出</button></div>
+              </header>
+              <nav className="lobby-side-nav" aria-label="玩家导航">
+                <button onClick={() => setPlayerView('wallet')}>钱包管理</button>
+                <button onClick={() => setPlayerView('wallet')}>积分流水</button>
+                <button onClick={() => setPlayerView('wallet')}>福利申请</button>
+                <button onClick={() => setDataError('在线客服暂未配置，请联系平台管理员。')}>在线客服</button>
+                <button className="lobby-exit" onClick={signOut}><LogOut size={16}/>退出</button>
               </nav>
-              <div className="lobby-welcome vault-welcome"><span className="eyebrow">THE DREAM TREASURE VAULT</span><h1>欢迎来到梦幻宝库</h1><p>穿过宝库之门，开启你的幸运之旅</p></div>
-              <div className="lobby-room-title vault-room-title"><h2>选择你的宝库入口</h2><span>三大主题房间 · 3D 实景</span></div>
+              <div className="vault-welcome"><span className="eyebrow">THE DREAM TREASURE VAULT</span><h1>欢迎来到游戏大厅</h1><p>选择主题房间，开启你的幸运之旅</p></div>
+              <div className="lobby-room-title vault-room-title"><h2>游戏大厅</h2><span>独立主题房间 · 3D 仿真场景</span></div>
               <LobbyScene rooms={[
-                {id:'beginner',label:'初级宝库',base:10,desc:'轻松体验 · 入门之选',tone:'jade'},
-                {id:'middle',label:'中级宝库',base:50,desc:'进阶体验 · 稳步挑战',tone:'blue'},
-                {id:'advanced',label:'高级宝库',base:100,desc:'高手云集 · 高阶挑战',tone:'purple'}
+                {id:'beginner',label:'初级宝库',base:10,desc:'轻松体验 · 入门之选',tone:'jade',accent:'#55d6ae'},
+                {id:'middle',label:'中级宝库',base:50,desc:'进阶体验 · 稳步挑战',tone:'blue',accent:'#62bfff'},
+                {id:'advanced',label:'高级宝库',base:100,desc:'高手云集 · 高阶挑战',tone:'purple',accent:'#c09aff'}
               ]} onEnter={(room) => { setDataError(''); setSelectedRoom(room); setPlayerView('room') }}/>
               {dataError && <div className="notice error">{dataError}</div>}
               <p className="lobby-footnote">进入房间无需积分；只有确认下注时才会检查余额并生成游戏记录。</p>
