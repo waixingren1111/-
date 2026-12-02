@@ -677,3 +677,32 @@ button{cursor:pointer}
   .player-dashboard .lobby-side-nav{flex-wrap:nowrap;width:100%;gap:5px;padding:0 8px;}
   .player-dashboard .lobby-side-nav button{flex:1 1 0;min-width:0;padding:8px 3px;font-size:clamp(9px,2.5vw,12px);}
 }
+
+
+/* Lobby navigation: keep all five actions in one horizontal row. */
+.player-dashboard .lobby-side-nav{
+  display:flex;
+  flex-direction:row;
+  flex-wrap:nowrap;
+  width:100%;
+  max-width:900px;
+  gap:8px;
+  justify-content:center;
+  align-items:stretch;
+}
+.player-dashboard .lobby-side-nav button{
+  flex:1 1 0;
+  min-width:0;
+  justify-content:center;
+  white-space:nowrap;
+  padding:9px 8px;
+}
+/* Remove room names and subtitles; keep the betting floor and enter button. */
+.player-dashboard .vault-room-info .vault-room-kicker,
+.player-dashboard .vault-room-info h3,
+.player-dashboard .vault-room-info p{display:none!important}
+@media(max-width:620px){
+  .player-dashboard .lobby-side-nav{flex-wrap:nowrap;gap:5px;padding:0 8px;margin:12px auto 17px}
+  .player-dashboard .lobby-side-nav button{flex:1 1 0;min-width:0;padding:8px 3px;font-size:11px;gap:4px}
+  .player-dashboard .lobby-side-nav button svg{width:14px;height:14px;flex-shrink:0}
+}
