@@ -251,3 +251,31 @@ button{cursor:pointer}
 .admin-login-hint{margin:-12px 4px 0;text-align:center;color:#8a704b;font-size:12px;line-height:1.6}
 @media(max-width:760px){.vault-lobby{border-radius:16px}.lobby-top-menu{padding:10px;gap:8px;flex-wrap:wrap}.lobby-top-brand{font-size:12px}.lobby-top-brand .app-mark{width:30px;height:30px}.lobby-top-links{order:3;width:100%;justify-content:space-between;gap:4px}.lobby-top-links button{padding:7px 9px;font-size:11px}.lobby-top-account{margin-left:auto;gap:7px;font-size:10px}.lobby-top-account b{font-size:14px}.vault-welcome{margin:26px auto 18px}.vault-welcome h1{letter-spacing:2px}.vault-room-title{flex-direction:column;gap:4px;margin-top:20px}.vault-scene-canvas{height:350px}.vault-room-actions{gap:8px;padding:0 9px;margin-top:-20px}.vault-room-action{padding:12px 6px;border-radius:12px;gap:6px}.vault-room-action>span{font-size:14px;letter-spacing:1px}.vault-room-action small{font-size:9px;text-align:center;min-height:28px}.vault-room-action b{font-size:10px}.vault-room-action button{padding:8px 3px;font-size:11px}.lobby-footnote{font-size:10px}}
 @media(max-width:390px){.lobby-top-links button{padding:7px 6px;font-size:10px}.vault-scene-canvas{height:315px}.vault-room-actions{grid-template-columns:1fr;max-width:290px;margin:0 auto;padding-top:12px}.vault-room-action{transform:none}.vault-room-action small{min-height:0}}
+
+
+/* Login screen icon corners and administrator entry */
+.brand .app-mark {
+  border-radius: 24%;
+  overflow: hidden;
+}
+
+.admin-login-entry {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 24px;
+  border: 1px solid #d99a2b;
+  border-radius: 24px;
+  background: linear-gradient(180deg, #fff0a8 0%, #f6c64e 52%, #d99a2b 100%);
+  color: #713817;
+  font-size: 15px;
+  font-weight: 800;
+  box-shadow: 0 5px 12px #a65c1726;
+}
+
+.admin-login-entry:active {
+  transform: translateY(1px);
+}
