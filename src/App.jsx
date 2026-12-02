@@ -374,7 +374,6 @@ function App() {
         <button className="primary-button" disabled={busy}>{busy?'请稍候…':mode==='login'?'登录':'注册'}</button>
         <button className="secondary-button" type="button" onClick={()=>{setMode(mode==='login'?'register':'login');setAdminLogin(false);setMessage('')}}>{mode==='login'?'注册':'返回登录'}</button>
         {mode==='login' && <button className="admin-login-entry" type="button" onClick={()=>{setAdminLogin(!adminLogin);setMessage('')}}><Shield size={16}/>{adminLogin?'切换普通玩家登录':'管理员入口'}</button>}
-        {adminLogin && <p className="admin-login-hint">管理员专用登录：使用已授权的管理员账号和密码，系统会在服务端身份权限基础上再次校验。</p>}
       </form>
     </main>
   )
