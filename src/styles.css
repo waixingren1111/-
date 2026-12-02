@@ -727,3 +727,110 @@ button{cursor:pointer}
     radial-gradient(circle at 12% 26%,transparent 0 24px,#a72d43 25px 26px,transparent 27px),
     radial-gradient(circle at 88% 48%,transparent 0 34px,#8e2638 35px 36px,transparent 37px);
 }
+
+
+/* Player tool pages: match the purple gradient used by the five lobby navigation keys. */
+.player-dashboard .player-tool-page{
+  color:#f7f1ff;
+  background:
+    radial-gradient(ellipse at 50% 0%,#563a91 0%,#30204f 48%,#1b1530 100%);
+  border:1px solid #7958c5;
+  border-radius:22px;
+  box-shadow:0 16px 42px #21113f55,inset 0 1px 0 #d6c5ff22;
+}
+.player-dashboard .player-tool-page .player-tool-head h1,
+.player-dashboard .player-tool-page .player-tool-head p,
+.player-dashboard .player-tool-page .player-tool-head span{
+  color:#f3eaff;
+}
+.player-dashboard .player-tool-page .player-tool-head span{
+  letter-spacing:2px;
+  opacity:.78;
+}
+.player-dashboard .player-tool-page .player-tool-back{
+  border:1px solid #b69aff;
+  background:linear-gradient(135deg,#9872ff,#623bc9);
+  color:#fff;
+  box-shadow:0 4px 12px #5e3acb55;
+}
+.player-dashboard .player-tool-page .panel,
+.player-dashboard .player-tool-page .support-chat{
+  border:1px solid #7958c5;
+  background:linear-gradient(145deg,#49316f 0%,#302044 72%,#251a38 100%);
+  color:#f7f1ff;
+  box-shadow:0 10px 28px #160d2c66,inset 0 1px 0 #d6c5ff18;
+}
+.player-dashboard .player-tool-page .panel-heading h2,
+.player-dashboard .player-tool-page .panel-heading h2 svg{
+  color:#e8dcff;
+}
+.player-dashboard .player-tool-page .admin-table th{
+  background:linear-gradient(135deg,#9872ff,#623bc9);
+  color:#fff;
+  border-color:#8c6bd0;
+}
+.player-dashboard .player-tool-page .admin-table td{
+  color:#f1eaff;
+  border-color:#624b8c;
+}
+.player-dashboard .player-tool-page .table-wrap{
+  border-color:#7155a8;
+}
+.player-dashboard .player-tool-page .empty-cell,
+.player-dashboard .player-tool-page .request-form label,
+.player-dashboard .player-tool-page .request-form small{
+  color:#d6c8f0;
+}
+.player-dashboard .player-tool-page .request-form input,
+.player-dashboard .player-tool-page .support-send input{
+  color:#fff;
+  background:#241a38;
+  border:1px solid #8063bd;
+}
+.player-dashboard .player-tool-page .request-form input::placeholder,
+.player-dashboard .player-tool-page .support-send input::placeholder{
+  color:#b8a7d8;
+}
+.player-dashboard .player-tool-page .bet-options .bet-choice,
+.player-dashboard .player-tool-page .support-chat-title button{
+  border:1px solid #9872ff;
+  background:linear-gradient(135deg,#60458f,#402b69);
+  color:#f5edff;
+}
+.player-dashboard .player-tool-page .bet-options .bet-choice.selected,
+.player-dashboard .player-tool-page .form-submit,
+.player-dashboard .player-tool-page .support-send button{
+  border:1px solid #c0aaff;
+  background:linear-gradient(135deg,#9872ff,#623bc9);
+  color:#fff;
+  box-shadow:0 4px 12px #5e3acb55;
+}
+.player-dashboard .player-tool-page .support-chat-title{
+  color:#f3eaff;
+  border-color:#7155a8;
+}
+.player-dashboard .player-tool-page .support-chat-title small,
+.player-dashboard .player-tool-page .support-message small,
+.player-dashboard .player-tool-page .support-message span,
+.player-dashboard .player-tool-page .support-empty span{
+  color:#cbbbe8;
+}
+.player-dashboard .player-tool-page .support-chat-messages{
+  background:#21182f;
+  border-color:#624b8c;
+}
+.player-dashboard .player-tool-page .support-message{
+  background:#49316f;
+  border:1px solid #7155a8;
+  color:#fff;
+}
+.player-dashboard .player-tool-page .support-message.mine{
+  background:linear-gradient(135deg,#7453b5,#51358b);
+  border-color:#a88ae6;
+}
+.player-dashboard .player-tool-page .support-send{
+  border-color:#7155a8;
+}
+@media(max-width:620px){
+  .player-dashboard .player-tool-page{border-radius:16px;padding:16px 12px 28px}
+}
