@@ -1,78 +1,29 @@
 /**
- * 真人押宝影像素材库清单
- *
- * 只有完成原片审看、授权核验、人物/场景连续性验收后，才能把 status 改为 "approved"
- * 并填写 public/live-footage/ 下的本地资源路径。
- * 不允许用扑克发牌/洗牌/筹码视频填充押宝动作槽位。
+ * 虚拟庄家押宝视觉资产清单
+ * 资产由项目自制/生成；登记生成来源、提示词版本、文件哈希与审核结果。
+ * 未完成连续性验收前保持 missing，不能伪称为成片。
  */
 export const LIVE_FOOTAGE_LIBRARY = {
-  version: 1,
+  version: 2,
   performer: {
-    profile: "同一位亚洲男性庄家；白衬衫、黑马甲；全套镜头服装、发型、手部保持一致",
-    status: "casting_required",
+    profile: "同一位写实风格亚洲男性虚拟庄家；白衬衫、黑马甲；面部、发型、手部和服装跨镜头一致",
+    status: "asset_creation_required",
   },
   environment: {
-    profile: "同一间私人押宝房；深色木饰面、暖色灯光、灰白长桌",
-    status: "shoot_or_license_required",
+    profile: "同一间私人押宝房；深色木饰面、暖色电影灯光、灰白长桌",
+    status: "asset_creation_required",
   },
   clips: {
-    roomWide: {
-      gamePhase: "ready",
-      description: "玩家视角全景；庄家正对玩家，双手与桌面均清晰",
-      status: "missing",
-      src: null,
-      license: null,
-    },
-    coinFlickClose: {
-      gamePhase: "spin",
-      description: "同一庄家在桌面中央弹起两枚五分硬币；镜头推进，硬币旋转特写",
-      status: "missing",
-      src: null,
-      license: null,
-    },
-    reachForBowl: {
-      gamePhase: "reach",
-      description: "庄家双手自然伸向白色瓷碗，动作方向与桌面空间连续",
-      status: "missing",
-      src: null,
-      license: null,
-    },
-    coverCoins: {
-      gamePhase: "lift",
-      description: "庄家拿起白色瓷碗并垂直扣下；碗落桌后两枚硬币完全不可见",
-      status: "missing",
-      src: null,
-      license: null,
-    },
-    coveredTable: {
-      gamePhase: "cover",
-      description: "固定机位或连续镜头；瓷碗稳定倒扣在两枚硬币上，下注期间不得露出硬币",
-      status: "missing",
-      src: null,
-      license: null,
-    },
-    uncoverBowl: {
-      gamePhase: "uncover",
-      description: "倒计时结束后，同一庄家真实抬碗揭示硬币；手、碗、硬币关系清楚",
-      status: "missing",
-      src: null,
-      license: null,
-    },
-    resultHold: {
-      gamePhase: "revealed",
-      description: "揭示后的硬币结果特写与庄家反应；结果画面必须与服务端开奖结果一致",
-      status: "missing",
-      src: null,
-      license: null,
-    },
+    roomWide: { gamePhase: "ready", description: "玩家视角全景；庄家正对玩家，双手与桌面清晰", status: "missing", src: null, provenance: null },
+    coinFlickClose: { gamePhase: "spin", description: "庄家弹起两枚五分硬币；镜头推进至旋转硬币特写", status: "missing", src: null, provenance: null },
+    reachForBowl: { gamePhase: "reach", description: "同一庄家双手自然伸向白色瓷碗", status: "missing", src: null, provenance: null },
+    coverCoins: { gamePhase: "lift", description: "庄家拿起白色瓷碗并垂直扣下，碗落桌后硬币完全遮挡", status: "missing", src: null, provenance: null },
+    coveredTable: { gamePhase: "cover", description: "白瓷碗稳定倒扣；下注期间两枚硬币始终不可见", status: "missing", src: null, provenance: null },
+    uncoverBowl: { gamePhase: "uncover", description: "倒计时结束，同一庄家缓慢抬碗揭示硬币", status: "missing", src: null, provenance: null },
+    resultHold: { gamePhase: "revealed", description: "揭示后结果特写；硬币朝向必须由服务端结果数据驱动", status: "missing", src: null, provenance: null },
   },
 };
-
 export const FOOTAGE_PHASES = Object.freeze([
   "ready", "spin", "reach", "lift", "cover", "betting", "uncover", "revealed",
 ]);
-
-/**
- * 结算/下注始终由现有服务端逻辑负责。影像层只播放已审核的表现素材，
- * 不得从视频帧、文件名或客户端随机数推导开奖结果。
- */
+/** 视觉资产只表现动作；Supabase round 数据仍是开奖结果和结算的唯一来源。 */
