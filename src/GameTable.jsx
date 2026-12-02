@@ -132,15 +132,15 @@ function MythicGuardian({position,scale=1,variant=0}) {
 
 function MythicSanctuary() {
  return <group>
-  <mesh rotation={[-Math.PI/2,0,0]} position={[0,-1.18,-2]} receiveShadow><planeGeometry args={[80,80]}/><meshStandardMaterial color="#101715" roughness={1}/></mesh>
+  <mesh rotation={[-Math.PI/2,0,0]} position={[0,-1.18,-2]} receiveShadow><planeGeometry args={[80,80]}/><meshStandardMaterial color="#4a1018" roughness={1}/></mesh>
   {[[-5.8,0,-5.8],[5.8,0,-5.8],[-5.8,0,2.8],[5.8,0,2.8]].map(([x,y,z],i)=><group key={i} position={[x,y,z]}>
    <mesh position={[0,2.1,0]} castShadow><cylinderGeometry args={[.24,.42,4.2,8]}/><meshStandardMaterial color="#302d29" roughness={.95}/></mesh>
    <mesh position={[0,4.25,0]}><cylinderGeometry args={[.52,.5,.22,8]}/><meshStandardMaterial color="#66513a" roughness={.7}/></mesh>
   </group>)}
   <group position={[0,0,-7]}>
-   <mesh position={[0,2.2,0]}><boxGeometry args={[5.4,4.4,.38]}/><meshStandardMaterial color="#1b211f" roughness={1}/></mesh>
+   <mesh position={[0,2.2,0]}><boxGeometry args={[5.4,4.4,.38]}/><meshStandardMaterial color="#65141d" roughness={1}/></mesh>
    <mesh position={[0,4.55,0]} rotation={[0,0,Math.PI/4]}><boxGeometry args={[4.5,.35,.65]}/><meshStandardMaterial color="#3b3025" roughness={.9}/></mesh>
-   <mesh position={[0,3.1,.22]}><boxGeometry args={[1.45,2.5,.12]}/><meshStandardMaterial color="#080d0c" emissive="#30170d" emissiveIntensity={.35}/></mesh>
+   <mesh position={[0,3.1,.22]}><boxGeometry args={[1.45,2.5,.12]}/><meshStandardMaterial color="#a90812" emissive="#30170d" emissiveIntensity={.35}/></mesh>
   </group>
   {[-4.2,4.2].map((x,i)=><group key={i} position={[x,1.1,-3.4]}>
    <mesh castShadow><cylinderGeometry args={[.12,.16,.8,10]}/><meshStandardMaterial color="#6d4930" metalness={.5}/></mesh>
@@ -175,7 +175,7 @@ function Scene({phase,resetKey,side,round,startElapsed=0}) {
  const angles=SIDE_ANGLE, angle=angles[side]
  const roundSeed=String(round?.round_id||'').split('').reduce((sum,ch)=>sum+ch.charCodeAt(0),0)||1
  return <Canvas shadows dpr={[1,1.6]} camera={{position:[0,5.4,10],fov:38}}>
-  <color attach="background" args={['#080d0c']}/><fog attach="fog" args={['#111713',8,23]}/><ambientLight intensity={.34}/><directionalLight position={[-4,9,5]} color="#c6b99a" intensity={1.35} castShadow shadow-mapSize={[2048,2048]}/><pointLight position={[-4,3,1]} color="#d98b4a" intensity={17} distance={12}/><pointLight position={[4,2,-2]} color="#9c3028" intensity={11} distance={10}/><Environment preset="sunset"/>
+  <color attach="background" args={['#a90812']}/><fog attach="fog" args={['#7f1018',8,23]}/><ambientLight intensity={.34}/><directionalLight position={[-4,9,5]} color="#c6b99a" intensity={1.35} castShadow shadow-mapSize={[2048,2048]}/><pointLight position={[-4,3,1]} color="#d98b4a" intensity={17} distance={12}/><pointLight position={[4,2,-2]} color="#9c3028" intensity={11} distance={10}/><Environment preset="sunset"/>
   <Physics gravity={[0,-9.81,0]}>
    <MythicSanctuary/>
    <Table/>
