@@ -4,6 +4,7 @@ import { ContactShadows, Environment, OrbitControls } from '@react-three/drei'
 import { Physics, RigidBody, CuboidCollider } from '@react-three/rapier'
 import * as THREE from 'three'
 import { supabase } from './lib/supabase'
+import dealerVideoBase64 from './assets/dealer-video.mp4.b64?raw'
 
 const SIDE_ANGLE={front:0,right:Math.PI/2,back:Math.PI,left:-Math.PI/2}
 const SKIN='#c98f6b', COAT='#852c32'
@@ -185,9 +186,28 @@ function CameraMotion({phase}) {
  return null
 }
 
+
+function DealerVideo({phase}) {
+ const [videoUrl,setVideoUrl]=useState('')
+ useEffect(()=>{
+  try{
+   const binary=window.atob(dealerVideoBase64.trim())
+   const bytes=new Uint8Array(binary.length)
+   for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i)
+   const url=URL.createObjectURL(new Blob([bytes],{type:'video/mp4'}))
+   setVideoUrl(url)
+   return()=>URL.revokeObjectURL(url)
+  }catch(error){console.warn('Virtual dealer video unavailable',error)}
+ },[])
+ return <div className="virtual-dealer-frame" aria-label="虚拟宝官视频">
+  {videoUrl&&<video className="virtual-dealer-video" src={videoUrl} autoPlay muted loop playsInline preload="auto"/>}
+  <span className="virtual-dealer-tag">虚拟宝官 · LIVE</span>
+ </div>
+}
+
 function Scene({phase,resetKey,side,round,startElapsed=0}) {
  const roundSeed=String(round?.round_id||'').split('').reduce((sum,ch)=>sum+ch.charCodeAt(0),0)||1
- return <Canvas shadows dpr={[1,1.6]} camera={{position:[0,5.1,10.8],fov:39}}>
+ return <div className="room-scene-composite"><Canvas shadows dpr={[1,1.6]} camera={{position:[0,5.1,10.8],fov:39}}>
   <color attach="background" args={['#17191d']}/><fog attach="fog" args={['#17191d',13,30]}/>
   <ambientLight intensity={.82}/>
   <directionalLight position={[-4,9,5]} color="#fff0d5" intensity={1.65} castShadow shadow-mapSize={[2048,2048]}/>
@@ -202,12 +222,12 @@ function Scene({phase,resetKey,side,round,startElapsed=0}) {
    <RigidBody type="fixed" colliders={false}><CuboidCollider args={[3.4,.08,2.15]} position={[0,-.02,0]}/></RigidBody>
    <Coin key={'coin1-'+resetKey} position={[-.15,.17,.05]} active={phase==='spin'||phase==='reach'||phase==='lift'||phase==='cover'||phase==='done'} delay={0} roundKey={resetKey} result={phase==='uncover'||phase==='revealed'?round?.coin_one:null} startElapsed={startElapsed} seed={roundSeed+1}/>
    <Coin key={'coin2-'+resetKey} position={[.15,.17,.05]} active={phase==='spin'||phase==='reach'||phase==='lift'||phase==='cover'||phase==='done'} delay={1.05} roundKey={resetKey} result={phase==='uncover'||phase==='revealed'?round?.coin_two:null} startElapsed={startElapsed} seed={roundSeed+2}/>
-   <Operator phase={phase} side="front"/>
+
    <Bowl phase={phase} handSide={1}/>
   </Physics>
   <ContactShadows position={[0,-.035,0]} opacity={.28} scale={10} blur={2.8}/>
   <OrbitControls enablePan={false} enableRotate={false} enableZoom={false} target={[0,.8,0]}/>
- </Canvas>
+ </Canvas><DealerVideo phase={phase}/></div>
 }
 
 export default function GameTable({room,onBack,onSettled,initialBalance=0}) {
