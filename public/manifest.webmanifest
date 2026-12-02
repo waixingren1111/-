@@ -2,13 +2,13 @@
   "name": "押宝",
   "short_name": "押宝",
   "description": "押宝游戏",
-  "start_url": "/",
+  "start_url": "./",
   "display": "standalone",
-  "background_color": "#fff8ed",
-  "theme_color": "#df1714",
+  "background_color": "#061a35",
+  "theme_color": "#0b3154",
   "icons": [
     {
-      "src": "/bao-icon.png",
+      "src": "./bao-icon.png",
       "sizes": "any",
       "type": "image/png",
       "purpose": "any"
