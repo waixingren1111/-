@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   Eye, EyeOff, LockKeyhole, Shield, UserRound, Sparkles, Coins, LogOut,
   Wallet, ArrowDownToLine, ArrowUpFromLine, Gift, History, RefreshCw, Check, X,
-  ClipboardList, Users, TrendingUp, AlertCircle
+  ClipboardList, Users, TrendingUp, AlertCircle, MessageCircle, Send, ArrowLeft, BookOpen
 } from 'lucide-react'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import GameTable from './GameTable.jsx'
@@ -53,6 +53,10 @@ function App() {
   const [welfareNote, setWelfareNote] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [reviewing, setReviewing] = useState('')
+  const [supportMessages, setSupportMessages] = useState([])
+  const [supportInput, setSupportInput] = useState('')
+  const [supportTarget, setSupportTarget] = useState('')
+  const [supportSending, setSupportSending] = useState(false)
 
   useEffect(() => {
     if (!supabase) return
@@ -77,8 +81,6 @@ function App() {
       const adminMode = Boolean(adminRow)
       setIsAdmin(adminMode)
       setAdminView(adminMode)
-      setPlayerView('lobby')
-      setSelectedRoom(null)
       setProfileName(profile?.username || user.user_metadata?.username || '玩家')
 
       if (adminMode) {
@@ -90,11 +92,12 @@ function App() {
           supabase.from('point_ledger').select('*').order('created_at', { ascending: false }),
           supabase.from('game_records').select('*').order('created_at', { ascending: false }),
           supabase.from('game_house_rake').select('*').order('created_at', { ascending: false }),
+          supabase.from('support_messages').select('*').order('created_at', { ascending: true }),
         ])
         const error = results.find((r) => r.error)?.error
         if (error) throw error
-        const [p, w, pr, wr, l, g, rake] = results.map((r) => r.data || [])
-        setPlayers(p); setAllWallets(w); setAllPointRequests(pr); setAllWelfareRequests(wr); setAllLedger(l); setAllGames(g); setAllRake(rake)
+        const [p, w, pr, wr, l, g, rake, support] = results.map((r) => r.data || [])
+        setPlayers(p); setAllWallets(w); setAllPointRequests(pr); setAllWelfareRequests(wr); setAllLedger(l); setAllGames(g); setAllRake(rake); setSupportMessages(support)
       } else {
         const results = await Promise.all([
           supabase.from('player_wallets').select('balance,updated_at').eq('user_id', user.id).maybeSingle(),
@@ -102,11 +105,12 @@ function App() {
           supabase.from('welfare_requests').select('*').eq('user_id', user.id).order('created_at', { ascending: false }),
           supabase.from('point_ledger').select('*').eq('user_id', user.id).order('created_at', { ascending: false }),
           supabase.from('game_records').select('*').eq('user_id', user.id).order('created_at', { ascending: false }),
+          supabase.from('support_messages').select('*').eq('user_id', user.id).order('created_at', { ascending: true }),
         ])
         const error = results.find((r) => r.error)?.error
         if (error) throw error
         setWallet(results[0].data); setPointRequests(results[1].data || [])
-        setWelfareRequests(results[2].data || []); setLedger(results[3].data || []); setGameRecords(results[4].data || [])
+        setWelfareRequests(results[2].data || []); setLedger(results[3].data || []); setGameRecords(results[4].data || []); setSupportMessages(results[5].data || [])
       }
     } catch (error) {
       setDataError(error.message || '读取资料失败，请刷新重试。')
@@ -201,6 +205,36 @@ function App() {
     finally { setReviewing('') }
   }
 
+  const refreshSupportMessages = useCallback(async () => {
+    if (!user || !supabase) return
+    try {
+      let query = supabase.from('support_messages').select('*').order('created_at', { ascending: true })
+      if (!isAdmin) query = query.eq('user_id', user.id)
+      const { data, error } = await query
+      if (error) throw error
+      setSupportMessages(data || [])
+    } catch (error) { setDataError(error.message || '客服消息读取失败。') }
+  }, [user, isAdmin])
+
+  useEffect(() => {
+    if (!user || !supabase) return
+    const channel = supabase.channel('support-chat-' + user.id).on('postgres_changes', { event: '*', schema: 'public', table: 'support_messages' }, refreshSupportMessages).subscribe()
+    return () => { supabase.removeChannel(channel) }
+  }, [user, refreshSupportMessages])
+
+  const sendSupportMessage = async (event, targetId) => {
+    event.preventDefault()
+    const body = supportInput.trim()
+    if (!body || !targetId) return
+    setSupportSending(true); setDataError('')
+    try {
+      const { error } = await supabase.from('support_messages').insert({ user_id: targetId, sender_id: user.id, body })
+      if (error) throw error
+      setSupportInput('')
+      await refreshSupportMessages()
+    } catch (error) { setDataError(error.message || '客服消息发送失败。') }
+    finally { setSupportSending(false) }
+  }
   const playerStats = useMemo(() => {
     const map = new Map()
     for (const row of allLedger) map.set(row.user_id, (map.get(row.user_id) || 0) + Math.abs(Number(row.delta || 0)))
@@ -217,15 +251,15 @@ function App() {
   if (user) {
     const balance = wallet?.balance ?? 0
     return (
-      <main className="app-dashboard">
-        <header className="dash-header">
+      <main className={isAdmin ? "app-dashboard" : "app-dashboard player-dashboard"}>
+        {isAdmin && <header className="dash-header">
           <div className="dash-brand"><TreasureMark /><div><b>押宝</b><small>好运开启 · 欢乐每一刻</small></div></div>
           <div className="dash-actions">
             {isAdmin && <button className={adminView ? 'small-action active' : 'small-action'} onClick={() => setAdminView(!adminView)}><Shield size={16} />{adminView ? '玩家钱包' : '管理后台'}</button>}
             <button className="small-action" onClick={loadDashboard} disabled={loadingData}><RefreshCw size={16} />刷新</button>
             <button className="small-action" onClick={signOut}><LogOut size={16} />退出</button>
           </div>
-        </header>
+        </header>}
         <div className="dash-content">
           {dataError && <div className="notice error"><AlertCircle size={17} />{dataError}</div>}
           {loadingData && <div className="loading-line">正在同步账户资料…</div>}
@@ -298,10 +332,10 @@ function App() {
                 </div>
               </header>
               <nav className="lobby-side-nav" aria-label="玩家导航">
-                <button onClick={() => setPlayerView('wallet')}>钱包管理</button>
-                <button onClick={() => setPlayerView('wallet')}>积分流水</button>
-                <button onClick={() => setPlayerView('wallet')}>福利申请</button>
-                <button onClick={() => setDataError('在线客服暂未配置，请联系平台管理员。')}>在线客服</button>
+                <button onClick={() => { setDataError(''); setPlayerView('wallet') }}><Wallet size={17}/>钱包管理</button>
+                <button onClick={() => { setDataError(''); setPlayerView('ledger') }}><History size={17}/>积分流水</button>
+                <button onClick={() => { setDataError(''); setPlayerView('welfare') }}><Gift size={17}/>福利申请</button>
+                <button onClick={() => { setDataError(''); setPlayerView('support'); refreshSupportMessages() }}><MessageCircle size={17}/>在线客服</button>
                 <button className="lobby-exit" onClick={signOut}><LogOut size={16}/>退出</button>
               </nav>
               <div className="vault-welcome"><span className="eyebrow">THE DREAM TREASURE VAULT</span><h1>欢迎来到游戏大厅</h1><p>选择主题房间，开启你的幸运之旅</p></div>
@@ -360,7 +394,7 @@ function App() {
               </section>
             </>
           )}
-          <footer className="dash-footer">押宝 · 积分仅用于游戏内记录与管理</footer>
+          {isAdmin && <footer className="dash-footer">押宝 · 积分仅用于游戏内记录与管理</footer>}
         </div>
       </main>
     )
