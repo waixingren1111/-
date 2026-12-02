@@ -354,9 +354,9 @@ function App() {
               <div className="vault-welcome"><span className="eyebrow">THE DREAM TREASURE VAULT</span><h1>欢迎来到游戏大厅</h1><p>选择主题房间，开启你的幸运之旅</p></div>
               <div className="lobby-room-title vault-room-title"><h2>游戏大厅</h2><span>独立主题房间 · 3D 仿真场景</span></div>
               <LobbyScene rooms={[
-                {id:'beginner',label:'初级宝库',base:10,desc:'轻松体验 · 入门之选',tone:'jade',accent:'#55d6ae'},
-                {id:'middle',label:'中级宝库',base:50,desc:'进阶体验 · 稳步挑战',tone:'blue',accent:'#62bfff'},
-                {id:'advanced',label:'高级宝库',base:100,desc:'高手云集 · 高阶挑战',tone:'purple',accent:'#c09aff'}
+                {id:'beginner',label:'初级宝库',base:10,desc:'轻松体验 · 入门之选',tone:'jade',accent:'#e8bd68'},
+                {id:'middle',label:'中级宝库',base:50,desc:'进阶体验 · 稳步挑战',tone:'blue',accent:'#ef9560'},
+                {id:'advanced',label:'高级宝库',base:100,desc:'高手云集 · 高阶挑战',tone:'purple',accent:'#cf7770'}
               ]} onEnter={(room) => { setDataError(''); setSelectedRoom(room); setPlayerView('room') }}/>
               {dataError && <div className="notice error">{dataError}</div>}
               <p className="lobby-footnote">进入房间无需积分；只有确认下注时才会检查余额并生成游戏记录。</p>
