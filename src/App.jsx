@@ -6,6 +6,7 @@ import {
 } from 'lucide-react'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import GameTable from './GameTable.jsx'
+import LobbyScene from './LobbyScene.jsx'
 
 function TreasureMark() {
   return <img className="app-mark" src={`${import.meta.env.BASE_URL}bao-icon.png`} alt="押宝图标" />
@@ -18,6 +19,7 @@ const sourceLabel = (s) => ({ credit: '上分', debit: '下分', welfare: '福�
 
 function App() {
   const [mode, setMode] = useState('login')
+  const [adminLogin, setAdminLogin] = useState(false)
   const [playerView, setPlayerView] = useState('lobby')
   const [selectedRoom, setSelectedRoom] = useState(null)
   const [username, setUsername] = useState('')
@@ -133,6 +135,13 @@ function App() {
       if (!data?.session) throw new Error('登录服务未返回有效会话。')
       const { error: sessionError } = await supabase.auth.setSession(data.session)
       if (sessionError) throw sessionError
+      if (adminLogin) {
+        const authUserId = data.session.user?.id
+        const { data: adminRow, error: adminError } = await supabase.from('admin_users').select('user_id').eq('user_id', authUserId).maybeSingle()
+        if (adminError) throw adminError
+        if (!adminRow) { await supabase.auth.signOut(); throw new Error('该账号没有管理员权限，请使用管理员账号登录。') }
+      }
+      setAdminLogin(false)
       setMessage(mode === 'register' ? '注册成功，正在进入押宝……' : '')
       setPassword(''); setConfirmPassword('')
     } catch (error) {
@@ -280,14 +289,26 @@ function App() {
           ) : !isAdmin && playerView === 'room' && selectedRoom ? (
             <GameTable room={selectedRoom} initialBalance={wallet?.balance ?? 0} onSettled={loadDashboard} onBack={() => { loadDashboard(); setSelectedRoom(null); setPlayerView('lobby') }} />
           ) : !isAdmin && playerView === 'lobby' ? (
-            <section className="lobby-shell">
-              <div className="lobby-welcome"><span className="eyebrow">TREASURE HALL</span><h1>押宝 · 梦幻宝库</h1><p>好运开启，欢乐每一刻</p></div>
-              <div className="lobby-balance"><span>我的积分</span><b>{fmt(wallet?.balance ?? 0)}</b><button onClick={() => setPlayerView('wallet')}>钱包与记录　›</button></div>
-              <div className="lobby-room-title"><h2>选择押宝房间</h2><span>共 3 个房间</span></div>
-              <div className="room-grid">
-                {[{id:'beginner',label:'初级房间',base:10,desc:'轻松体验 · 入门之选',tone:'jade'},{id:'middle',label:'中级房间',base:50,desc:'进阶体验 · 稳步挑战',tone:'blue'},{id:'advanced',label:'高级房间',base:100,desc:'高手云集 · 高阶体验',tone:'purple'}].map(room => <article className={'room-card '+room.tone} key={room.id}><div className="room-emblem"><Coins size={28}/></div><span className="room-tag">押宝实景房</span><h3>{room.label}</h3><p>{room.desc}</p><div className="room-base"><small>底分起押</small><b>{room.base}<i>分</i></b></div><button onClick={() => { if(Number(wallet?.balance ?? 0) < room.base){setDataError('当前积分不足以进入该房间，请先申请上分。');return} setDataError('');setSelectedRoom(room);setPlayerView('room') }}>进入房间 →</button></article>)}
-              </div>
-              <div className="lobby-quick-links"><button onClick={() => setPlayerView('wallet')}>钱包管理</button><button onClick={() => setPlayerView('wallet')}>积分流水</button><button onClick={() => setPlayerView('wallet')}>福利申请</button></div>
+            <section className="lobby-shell vault-lobby">
+              <nav className="lobby-top-menu">
+                <div className="lobby-top-brand"><TreasureMark/><span>梦幻宝库</span></div>
+                <div className="lobby-top-links">
+                  <button className="selected" onClick={() => setPlayerView('lobby')}>游戏大厅</button>
+                  <button onClick={() => setPlayerView('wallet')}>钱包管理</button>
+                  <button onClick={() => setPlayerView('wallet')}>积分流水</button>
+                  <button onClick={() => setPlayerView('wallet')}>福利申请</button>
+                </div>
+                <div className="lobby-top-account"><span>我的积分 <b>{fmt(wallet?.balance ?? 0)}</b></span><button onClick={signOut}><LogOut size={15}/>退出</button></div>
+              </nav>
+              <div className="lobby-welcome vault-welcome"><span className="eyebrow">THE DREAM TREASURE VAULT</span><h1>欢迎来到梦幻宝库</h1><p>穿过宝库之门，开启你的幸运之旅</p></div>
+              <div className="lobby-room-title vault-room-title"><h2>选择你的宝库入口</h2><span>三大主题房间 · 3D 实景</span></div>
+              <LobbyScene rooms={[
+                {id:'beginner',label:'初级宝库',base:10,desc:'轻松体验 · 入门之选',tone:'jade'},
+                {id:'middle',label:'中级宝库',base:50,desc:'进阶体验 · 稳步挑战',tone:'blue'},
+                {id:'advanced',label:'高级宝库',base:100,desc:'高手云集 · 高阶挑战',tone:'purple'}
+              ]} onEnter={(room) => { setDataError(''); setSelectedRoom(room); setPlayerView('room') }}/>
+              {dataError && <div className="notice error">{dataError}</div>}
+              <p className="lobby-footnote">进入房间无需积分；只有确认下注时才会检查余额并生成游戏记录。</p>
             </section>
           ) : (
             <>
@@ -351,7 +372,9 @@ function App() {
         {mode==='register' && <label className="field"><LockKeyhole size={23}/><input type={showPassword?'text':'password'} value={confirmPassword} onChange={(e)=>setConfirmPassword(e.target.value)} placeholder="请再次输入密码" autoComplete="new-password" required minLength={8}/></label>}
         {message && <p className="form-message" role="status">{message}</p>}
         <button className="primary-button" disabled={busy}>{busy?'请稍候…':mode==='login'?'登录':'注册'}</button>
-        <button className="secondary-button" type="button" onClick={()=>{setMode(mode==='login'?'register':'login');setMessage('')}}>{mode==='login'?'注册':'返回登录'}</button>
+        <button className="secondary-button" type="button" onClick={()=>{setMode(mode==='login'?'register':'login');setAdminLogin(false);setMessage('')}}>{mode==='login'?'注册':'返回登录'}</button>
+        {mode==='login' && <button className="admin-login-entry" type="button" onClick={()=>{setAdminLogin(!adminLogin);setMessage('')}}><Shield size={16}/>{adminLogin?'切换普通玩家登录':'管理员入口'}</button>}
+        {adminLogin && <p className="admin-login-hint">管理员专用登录：使用已授权的管理员账号和密码，系统会在服务端身份权限基础上再次校验。</p>}
         <p className="auth-hint">仅使用用户名和密码。密码由 Supabase 安全管理。</p>
       </form>
       <div className="treasure-scene" aria-hidden="true"><div className="coin coin-one">¥</div><div className="coin coin-two">¥</div><div className="coin coin-three">¥</div><div className="chest-lid"/><div className="chest-body"><div className="chest-lock"/></div><div className="cloud cloud-left"/><div className="cloud cloud-right"/></div>
