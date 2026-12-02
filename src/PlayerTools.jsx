@@ -1,5 +1,5 @@
 import React from 'react'
-import { Wallet, ArrowUpFromLine, Gift, History, TrendingUp, ClipboardList, MessageCircle, Send } from 'lucide-react'
+import { Wallet, ArrowUpFromLine, ArrowDownToLine, Gift, History, TrendingUp, ClipboardList, MessageCircle, Send } from 'lucide-react'
 
 const fmt = (n) => Number(n || 0).toLocaleString('zh-CN')
 const dateFmt = (v) => v ? new Date(v).toLocaleString('zh-CN', { hour12: false }) : '—'
@@ -7,8 +7,8 @@ const statusLabel = (s) => s === 'pending' ? '待审核' : s === 'approved' ? '�
 const sourceLabel = (s) => ({ credit:'上分', debit:'下分', welfare:'福利', game:'游戏', adjustment:'后台调整' }[s] || s)
 
 export default function PlayerTools(props) {
-  const { view, setView, profileName, pointRequests, welfareRequests, ledger, gameRecords,
-    requestAmount, setRequestAmount, welfareAmount, setWelfareAmount, welfareNote, setWelfareNote,
+  const { view, setView, profileName, wallet, pointRequests, welfareRequests, ledger, gameRecords,
+    requestAmount, setRequestAmount, requestType, setRequestType, welfareAmount, setWelfareAmount, welfareNote, setWelfareNote,
     submitting, createPointRequest, createWelfareRequest, user, supportMessages, supportInput,
     setSupportInput, supportSending, sendSupportMessage, refreshSupportMessages } = props
   const back = <button className="player-tool-back" onClick={() => setView('lobby')}>‹ 返回游戏大厅</button>
@@ -21,12 +21,23 @@ export default function PlayerTools(props) {
     </section>
   </section>
   if (view === 'wallet') return <section className="player-tool-page">
-    <div className="player-tool-head"><div><span>PLAYER POINTS</span><h1>上下分</h1><p>输入上分数字并提交申请，管理员审核通过后到账</p></div></div>
-    <section className="panel"><div className="panel-heading"><h2><ArrowUpFromLine size={19}/>申请上分</h2></div><form className="request-form" onSubmit={createPointRequest}>
-      <label>上分数字<input type="number" min="1" step="1" value={requestAmount} onChange={e => setRequestAmount(e.target.value)} required inputMode="numeric" placeholder="请输入上分数字"/></label>
-      <button className="form-submit" disabled={submitting || !requestAmount || Number(requestAmount) <= 0}>{submitting ? '提交中…' : '申请上分'}</button>
-    </form></section>
-    <section className="panel"><div className="panel-heading"><h2><ClipboardList size={19}/>我的上分申请记录</h2></div><div className="table-wrap"><table className="admin-table"><thead><tr><th>申请数字</th><th>状态</th><th>申请时间</th></tr></thead><tbody>{pointRequests.map(r => <tr key={r.id}><td>{fmt(r.amount)}</td><td>{statusLabel(r.status)}</td><td>{dateFmt(r.created_at)}</td></tr>)}{!pointRequests.length && <tr><td colSpan="3" className="empty-cell">暂无申请记录</td></tr>}</tbody></table></div></section>
+    <div className="player-tool-head"><div><span>PLAYER POINTS</span><h1>上下分</h1><p>当前剩余积分：<b>{fmt(wallet?.balance ?? 0)}</b> · 提交后由管理员审核</p></div></div>
+    <section className="panel"><div className="panel-heading"><h2><Wallet size={19}/>积分申请</h2></div>
+      <div className="request-form">
+        <div className="bet-options">
+          <button type="button" className={requestType === 'credit' ? 'bet-choice selected' : 'bet-choice'} onClick={() => setRequestType('credit')}><ArrowUpFromLine size={16}/>申请上分</button>
+          <button type="button" className={requestType === 'debit' ? 'bet-choice selected' : 'bet-choice'} onClick={() => setRequestType('debit')}><ArrowDownToLine size={16}/>申请下分</button>
+        </div>
+        <form onSubmit={createPointRequest}>
+          <label>{requestType === 'credit' ? '上分数字' : '下分数字'}
+            <input type="number" min="1" step="1" max={requestType === 'debit' ? Number(wallet?.balance ?? 0) : undefined} value={requestAmount} onChange={e => setRequestAmount(e.target.value)} required inputMode="numeric" placeholder={requestType === 'credit' ? '请输入申请上分数字' : '请输入申请下分数字'}/>
+          </label>
+          {requestType === 'debit' && <small>最多可申请下分 {fmt(wallet?.balance ?? 0)} 积分；审核通过时会再次核对余额。</small>}
+          <button className="form-submit" disabled={submitting || !requestAmount || !Number.isSafeInteger(Number(requestAmount)) || Number(requestAmount) <= 0 || (requestType === 'debit' && Number(requestAmount) > Number(wallet?.balance ?? 0))}>{submitting ? '提交中…' : requestType === 'credit' ? '提交上分申请' : '提交下分申请'}</button>
+        </form>
+      </div>
+    </section>
+    <section className="panel"><div className="panel-heading"><h2><ClipboardList size={19}/>我的上下分申请记录</h2></div><div className="table-wrap"><table className="admin-table"><thead><tr><th>申请类型</th><th>申请数字</th><th>状态</th><th>申请时间</th></tr></thead><tbody>{pointRequests.map(r => <tr key={r.id}><td>{r.request_type === 'credit' ? '上分' : '下分'}</td><td>{fmt(r.amount)}</td><td>{statusLabel(r.status)}</td><td>{dateFmt(r.created_at)}</td></tr>)}{!pointRequests.length && <tr><td colSpan="4" className="empty-cell">暂无申请记录</td></tr>}</tbody></table></div></section>
   </section>
   if (view === 'ledger') return <section className="player-tool-page">
     <div className="player-tool-head">{back}<div><span>POINT HISTORY</span><h1>积分流水</h1><p>核对每一笔积分变动与游戏结果</p></div></div>
