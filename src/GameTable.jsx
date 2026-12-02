@@ -8,6 +8,33 @@ import { supabase } from './lib/supabase'
 const SIDE_ANGLE={front:0,right:Math.PI/2,back:Math.PI,left:-Math.PI/2}
 const SKIN='#b77d61', COAT='#f0eee8'
 
+function playWoodCue(kind='tap') {
+ if(typeof window==='undefined')return
+ const AudioCtx=window.AudioContext||window.webkitAudioContext
+ if(!AudioCtx)return
+ try {
+  const ctx=playWoodCue.ctx||(playWoodCue.ctx=new AudioCtx())
+  if(ctx.state==='suspended')ctx.resume()
+  const now=ctx.currentTime
+  const osc=ctx.createOscillator(), gain=ctx.createGain()
+  osc.type=kind==='reveal'?'triangle':'sine'
+  osc.frequency.setValueAtTime(kind==='reveal'?155:kind==='place'?105:kind==='shake'?230:180,now)
+  osc.frequency.exponentialRampToValueAtTime(kind==='reveal'?68:75,now+.16)
+  gain.gain.setValueAtTime(kind==='reveal'?.0001:.0001,now)
+  gain.gain.exponentialRampToValueAtTime(kind==='reveal'?.16:.075,now+.012)
+  gain.gain.exponentialRampToValueAtTime(.0001,now+(kind==='reveal'?.42:.19))
+  osc.connect(gain);gain.connect(ctx.destination);osc.start(now);osc.stop(now+(kind==='reveal'?.44:.2))
+  if(kind==='reveal'){
+   const bell=ctx.createOscillator(), bellGain=ctx.createGain()
+   bell.type='sine';bell.frequency.setValueAtTime(660,now+.06)
+   bellGain.gain.setValueAtTime(.0001,now+.06)
+   bellGain.gain.exponentialRampToValueAtTime(.045,now+.09)
+   bellGain.gain.exponentialRampToValueAtTime(.0001,now+.72)
+   bell.connect(bellGain);bellGain.connect(ctx.destination);bell.start(now+.06);bell.stop(now+.74)
+  }
+ } catch {}
+}
+
 function Coin({position,delay,active,roundKey,result,startElapsed=0,seed=1,visible=true}) {
  const body=useRef(), elapsed=useRef(0), launched=useRef(false)
  useEffect(()=>{
@@ -186,13 +213,16 @@ function CameraMotion({phase}) {
 
 function Scene({phase,resetKey,side,round,startElapsed=0}) {
  const roundSeed=String(round?.round_id||'').split('').reduce((sum,ch)=>sum+ch.charCodeAt(0),0)||1
+ const comboKey=round?String(round.coin_one)+String(round.coin_two):''
+ const revealTint=comboKey==='00'?'#e9a34f':comboKey==='01'?'#7895bb':comboKey==='10'?'#c7a66d':'#d6b77d'
  return <Canvas shadows dpr={[1,1.6]} gl={{antialias:true, toneMapping:THREE.ACESFilmicToneMapping, toneMappingExposure:1.12}} camera={{position:[0,5.1,10.8],fov:39}}>
   <color attach="background" args={['#1b100b']}/><fog attach="fog" args={['#1b100b',13,30]}/>
   <ambientLight intensity={.55}/>
   <directionalLight position={[-4,9,5]} color="#ffe0b3" intensity={2.1} castShadow shadow-mapSize={[2048,2048]}/>
   <pointLight position={[-4,3,1]} color="#ffc47a" intensity={8} distance={15}/>
   <pointLight position={[4,3,-3]} color="#b76a32" intensity={5} distance={13}/>
-  <pointLight position={[0,5,4]} color="#ffebc9" intensity={6} distance={12}/>
+  <pointLight position={[0,5,4]} color="#ffebc9" intensity={phase==='revealed'?8:6} distance={12}/>
+  <pointLight position={[0,2.5,1.2]} color={revealTint} intensity={phase==='revealed'?5:phase==='uncover'?2:0} distance={7}/>
   <Environment preset="sunset"/>
   <CameraMotion phase={phase}/>
   <Physics gravity={[0,-9.81,0]}>
@@ -219,6 +249,21 @@ export default function GameTable({room,onBack,onSettled,initialBalance=0}) {
  const [secondsLeft,setSecondsLeft]=useState(0),[serverOffsetMs,setServerOffsetMs]=useState(0)
  const settledNotified=useRef(null)
  useEffect(()=>{setBalance(Number(initialBalance)||0)},[initialBalance])
+
+ // Procedural wooden cues: no external media dependency; reveal cue follows
+ // the same 1.8-second covered pause as the bowl animation.
+ useEffect(()=>{
+  if(phase==='spin'){
+   playWoodCue('shake')
+   const timer=setInterval(()=>playWoodCue('shake'),620)
+   return()=>clearInterval(timer)
+  }
+  if(phase==='cover')playWoodCue('place')
+  if(phase==='uncover'){
+   const timer=setTimeout(()=>playWoodCue('reveal'),1800)
+   return()=>clearTimeout(timer)
+  }
+ },[phase,round?.round_id])
 
  // Host dialogue: captions remain visible even if the device has no Chinese TTS voice.
  useEffect(()=>{
@@ -408,7 +453,7 @@ export default function GameTable({room,onBack,onSettled,initialBalance=0}) {
  const animationElapsed=round?.started_at?Math.max(0,(Date.now()+serverOffsetMs-Date.parse(round.started_at))/1000):0
  return <section className="game-room">
   <header className="game-room-head">
-   <button onClick={onBack} className="room-back">‹ 返回大厅</button>
+   <button onClick={onBack} className="room-back" disabled={['spin','reach','lift','cover','uncover'].includes(phase)}>‹ {['spin','reach','lift','cover','uncover'].includes(phase)?'开奖进行中':'返回大厅'}</button>
    <div><b>{room.label}</b><small>底分 {room.base} 分</small></div>
    <span className="live-dot">多人共享局次</span>
   </header>
@@ -455,7 +500,8 @@ export default function GameTable({room,onBack,onSettled,initialBalance=0}) {
     {secondsLeft>5&&<button className="room-back" onClick={cancelBet} disabled={betBusy}>取消本次下注并退回积分</button>}
    </div>:<div className="bet-result">
     <b>本房间开奖结果：{outcomeLabel}</b>
-    <span>两枚硬币：{round?.coin_one===round?.coin_two?'相同':'不同'} · {round?.coin_one===0?'正面':'反面'} / {round?.coin_two===0?'正面':'反面'}</span>
+    <span>服务器硬币组合：{round?.coin_one===0?'正面':'反面'} / {round?.coin_two===0?'正面':'反面'}</span>
+    <small>本局组合编号：{String(round?.coin_one)+String(round?.coin_two)} · 仅展示服务器返回值</small>
     {myBet?<><strong className={personalNet>=0?'positive':'negative'}>{personalNet>0?'+':''}{personalNet.toLocaleString('zh-CN')} 分</strong>
      <span>{won?'本局猜中':'本局未猜中'} · 你的下注 {myBet.choice==='tong'?'通':'淦'} {Number(myBet.stake).toLocaleString('zh-CN')} 分</span>
      <small>{Number(myBet.rake||0)>0?'本局后台抽水 '+myBet.rake+' 分':'本局无抽水'}</small>
