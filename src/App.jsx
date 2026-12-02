@@ -121,6 +121,25 @@ function App() {
 
   useEffect(() => { loadDashboard() }, [loadDashboard])
 
+  // Keep the player's balance and request status synchronized while they are
+  // in the lobby or inside a room, including approvals made by an administrator.
+  useEffect(() => {
+    if (!user || !supabase || isAdmin) return
+    const channel = supabase.channel('player-wallet-sync-' + user.id)
+      .on('postgres_changes', {
+        event: '*', schema: 'public', table: 'player_wallets',
+        filter: 'user_id=eq.' + user.id,
+      }, (payload) => {
+        if (payload.new) setWallet(payload.new)
+      })
+      .on('postgres_changes', {
+        event: '*', schema: 'public', table: 'point_requests',
+        filter: 'user_id=eq.' + user.id,
+      }, () => { loadDashboard() })
+      .subscribe()
+    return () => { supabase.removeChannel(channel) }
+  }, [user, isAdmin, loadDashboard])
+
   const submit = async (event) => {
     event.preventDefault()
     setMessage('')
@@ -362,7 +381,7 @@ function App() {
           ) : !isAdmin && ['wallet','ledger','welfare','support'].includes(playerView) ? (
             <PlayerTools view={playerView} setView={setPlayerView} profileName={profileName} wallet={wallet}
               pointRequests={pointRequests} welfareRequests={welfareRequests} ledger={ledger} gameRecords={gameRecords}
-              requestAmount={requestAmount} setRequestAmount={setRequestAmount} requestType={requestType} setRequestType={setRequestType} wallet={wallet} welfareAmount={welfareAmount} setWelfareAmount={setWelfareAmount}
+              requestAmount={requestAmount} setRequestAmount={setRequestAmount} requestType={requestType} setRequestType={setRequestType} welfareAmount={welfareAmount} setWelfareAmount={setWelfareAmount}
               welfareNote={welfareNote} setWelfareNote={setWelfareNote} submitting={submitting}
               createPointRequest={createPointRequest} createWelfareRequest={createWelfareRequest} user={user}
               supportMessages={supportMessages} supportInput={supportInput} setSupportInput={setSupportInput}
