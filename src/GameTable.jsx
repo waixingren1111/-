@@ -161,10 +161,12 @@ function Table() {
 function CameraMotion({phase}) {
  const {camera}=useThree()
  useFrame((_,dt)=>{
-  const close=['spin','reach','lift'].includes(phase)
-  const destination=new THREE.Vector3(0,close?3.25:5.0,close?5.9:10.5)
-  camera.position.lerp(destination,1-Math.exp(-dt*(close?2.6:2.2)))
-  camera.lookAt(0,close?.12:.9,0)
+  const target=new THREE.Vector3(0,.9,0)
+  const offset=camera.position.clone().sub(target)
+  const desired=['spin','reach','lift'].includes(phase)?6.6:11.4
+  offset.setLength(THREE.MathUtils.damp(offset.length(),desired,2.1,dt))
+  camera.position.copy(target.add(offset))
+  camera.lookAt(0,.9,0)
  })
  return null
 }
