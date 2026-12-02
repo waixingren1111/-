@@ -147,6 +147,25 @@ export default function GameTable({room,onBack,onSettled,initialBalance=0}) {
  const settledNotified=useRef(null)
  useEffect(()=>{setBalance(Number(initialBalance)||0)},[initialBalance])
 
+ // Wallet balance is shared with the lobby and administrator-approved point
+ // requests. Subscribe while in a room so the room header updates immediately.
+ useEffect(()=>{
+  if(!supabase)return
+  let channel=null, cancelled=false
+  supabase.auth.getUser().then(({data,error})=>{
+   if(cancelled||error||!data?.user)return
+   channel=supabase.channel('room-wallet-sync-'+data.user.id)
+    .on('postgres_changes',{
+     event:'UPDATE',schema:'public',table:'player_wallets',
+     filter:'user_id=eq.'+data.user.id,
+    },payload=>{
+     if(payload.new?.balance!==undefined)setBalance(Number(payload.new.balance)||0)
+     onSettled?.()
+    }).subscribe()
+  })
+  return()=>{cancelled=true;if(channel)supabase.removeChannel(channel)}
+ },[room.id,onSettled])
+
  const syncServerClock=(data)=>{
   if(data?.server_now)setServerOffsetMs(new Date(data.server_now).getTime()-Date.now())
  }
