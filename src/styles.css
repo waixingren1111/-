@@ -652,3 +652,28 @@ button{cursor:pointer}
     radial-gradient(circle at 88% 48%,transparent 0 34px,#d2ae70 35px 36px,transparent 37px),
     radial-gradient(ellipse at 50% 0%,#d2ae702b,transparent 58%);
 }
+
+
+/* Keep all five player-lobby navigation keys on one horizontal row. */
+.player-dashboard .lobby-side-nav{
+  display:flex;
+  flex-direction:row;
+  flex-wrap:nowrap;
+  justify-content:center;
+  align-items:stretch;
+  width:100%;
+  gap:8px;
+  padding:0 12px;
+}
+.player-dashboard .lobby-side-nav button{
+  flex:1 1 0;
+  min-width:0;
+  white-space:nowrap;
+  text-align:center;
+  padding:9px 6px;
+  font-size:clamp(10px,1.5vw,13px);
+}
+@media(max-width:620px){
+  .player-dashboard .lobby-side-nav{flex-wrap:nowrap;width:100%;gap:5px;padding:0 8px;}
+  .player-dashboard .lobby-side-nav button{flex:1 1 0;min-width:0;padding:8px 3px;font-size:clamp(9px,2.5vw,12px);}
+}
