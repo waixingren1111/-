@@ -6,7 +6,7 @@ import * as THREE from 'three'
 import { supabase } from './lib/supabase'
 
 const SIDE_ANGLE={front:0,right:Math.PI/2,back:Math.PI,left:-Math.PI/2}
-const SKIN='#c98f6b', COAT='#852c32'
+const SKIN='#b77d61', COAT='#f0eee8'
 
 function Coin({position,delay,active,roundKey,result,startElapsed=0,seed=1,visible=true}) {
  const body=useRef(), elapsed=useRef(0), launched=useRef(false)
@@ -81,7 +81,7 @@ function Bowl({phase,handSide}) {
  })
  return <group ref={ref} position={[.70,.66,-2.01]}>
   <mesh castShadow receiveShadow><sphereGeometry args={[0.72,64,40,0,Math.PI*2,0,Math.PI*.5]}/><meshStandardMaterial color="#eee8d9" roughness={0.2} metalness={0.08} side={THREE.DoubleSide}/></mesh>
-  <mesh position={[0,0.012,0]}><torusGeometry args={[0.715,0.045,16,72]}/><meshStandardMaterial color="#21dfe0" metalness={0.86} roughness={0.16}/></mesh>
+  <mesh position={[0,0.012,0]}><torusGeometry args={[0.715,0.045,16,72]}/><meshStandardMaterial color="#c7b28b" metalness={0.52} roughness={0.3}/></mesh>
   <mesh position={[0,0.31,0]}><torusGeometry args={[0.34,0.012,8,48]}/><meshStandardMaterial color="#d6b36f" metalness={0.7}/></mesh>
  </group>
 }
@@ -100,8 +100,8 @@ function Operator({phase,side}) {
  })
  return <group ref={body} position={[0,0,-2.15]} rotation={[0,0,0]}>
   <mesh ref={torso} position={[0,1.18,0]} castShadow><capsuleGeometry args={[.43,.86,10,24]}/><meshStandardMaterial color={COAT} roughness={.78}/></mesh>
-  <group ref={head} position={[0,2.02,0]}><mesh castShadow><sphereGeometry args={[.32,40,32]}/><meshStandardMaterial color={SKIN} roughness={.78}/></mesh><mesh position={[0,.18,-.015]}><sphereGeometry args={[.31,32,20,0,Math.PI*2,0,Math.PI/2]}/><meshStandardMaterial color="#28232a"/></mesh><mesh position={[0,-.02,.29]}><sphereGeometry args={[.105,24,24]}/><meshStandardMaterial color="#30262a"/></mesh><mesh position={[-.12,.01,.29]}><sphereGeometry args={[.025,12,12]}/><meshStandardMaterial color="#211b1a"/></mesh><mesh position={[.12,.01,.29]}><sphereGeometry args={[.025,12,12]}/><meshStandardMaterial color="#211b1a"/></mesh></group>
-  <mesh position={[-.22,.08,.02]}><capsuleGeometry args={[.17,.7,8,16]}/><meshStandardMaterial color="#292a37"/></mesh><mesh position={[.22,.08,.02]}><capsuleGeometry args={[.17,.7,8,16]}/><meshStandardMaterial color="#292a37"/></mesh>
+  <group ref={head} position={[0,2.02,0]}><mesh castShadow><sphereGeometry args={[.32,40,32]}/><meshStandardMaterial color={SKIN} roughness={.78}/></mesh><mesh position={[0,.18,-.015]}><sphereGeometry args={[.31,32,20,0,Math.PI*2,0,Math.PI/2]}/><meshStandardMaterial color="#211b18"/></mesh><mesh position={[0,-.02,.29]}><sphereGeometry args={[.105,24,24]}/><meshStandardMaterial color="#8d5d4b"/></mesh><mesh position={[-.12,.01,.29]}><sphereGeometry args={[.025,12,12]}/><meshStandardMaterial color="#211b1a"/></mesh><mesh position={[.12,.01,.29]}><sphereGeometry args={[.025,12,12]}/><meshStandardMaterial color="#211b1a"/></mesh></group>
+  <mesh position={[-.205,.12,.245]} rotation={[0,0,-.025]} castShadow><boxGeometry args={[.22,.82,.12]}/><meshStandardMaterial color="#17191d" roughness={.82}/></mesh><mesh position={[.205,.12,.245]} rotation={[0,0,.025]} castShadow><boxGeometry args={[.22,.82,.12]}/><meshStandardMaterial color="#17191d" roughness={.82}/></mesh><mesh position={[0,.57,.285]} rotation={[Math.PI/2,0,0]}><coneGeometry args={[.13,.22,4]}/><meshStandardMaterial color="#e8e2d7" roughness={.9}/></mesh><mesh position={[0,.23,.315]}><boxGeometry args={[.065,.43,.035]}/><meshStandardMaterial color="#27282b" roughness={.8}/></mesh>
   <group position={[-.39,1.58,0]} ref={leftUpper}><mesh position={[-.13,-.28,.12]} rotation={[0,0,-.22]} castShadow><capsuleGeometry args={[.13,.5,8,16]}/><meshStandardMaterial color={COAT}/></mesh><mesh position={[-.26,-.58,.2]} castShadow><sphereGeometry args={[.105,24,24]}/><meshStandardMaterial color={SKIN}/></mesh><mesh position={[-.26,-.68,.22]}><capsuleGeometry args={[.07,.12,6,10]}/><meshStandardMaterial color={SKIN}/></mesh></group>
   <group position={[.39,1.58,0]} ref={rightUpper}><mesh position={[.14,-.25,.1]} rotation={[0,0,.18]} castShadow><capsuleGeometry args={[.14,.48,8,16]}/><meshStandardMaterial color={COAT}/></mesh><group position={[.27,-.48,.14]} ref={rightLower}><mesh position={[.02,-.22,0]} castShadow><capsuleGeometry args={[.095,.42,8,16]}/><meshStandardMaterial color={SKIN}/></mesh><group position={[.04,-.46,.02]} ref={rightHand}><mesh castShadow><boxGeometry args={[.22,.075,.2]}/><meshStandardMaterial color={SKIN}/></mesh>{[-.075,-.025,.025,.075].map(x=><Finger key={x} x={x} grip={grip}/>)}<Finger x={.13} thumb grip={grip}/></group></group></group>
   <mesh position={[-.3,1.52,.02]}><sphereGeometry args={[.1,20,20]}/><meshStandardMaterial color={SKIN}/></mesh>
@@ -187,12 +187,12 @@ function CameraMotion({phase}) {
 
 function Scene({phase,resetKey,side,round,startElapsed=0}) {
  const roundSeed=String(round?.round_id||'').split('').reduce((sum,ch)=>sum+ch.charCodeAt(0),0)||1
- return <Canvas shadows dpr={[1,1.6]} camera={{position:[0,5.1,10.8],fov:39}}>
+ return <Canvas shadows dpr={[1,1.6]} gl={{antialias:true, toneMapping:THREE.ACESFilmicToneMapping, toneMappingExposure:1.12}} camera={{position:[0,5.1,10.8],fov:39}}>
   <color attach="background" args={['#17191d']}/><fog attach="fog" args={['#17191d',13,30]}/>
-  <ambientLight intensity={.82}/>
-  <directionalLight position={[-4,9,5]} color="#fff0d5" intensity={1.65} castShadow shadow-mapSize={[2048,2048]}/>
-  <pointLight position={[-4,3,1]} color="#ffd28b" intensity={13} distance={15}/>
-  <pointLight position={[4,3,-3]} color="#b77a39" intensity={10} distance={13}/>
+  <ambientLight intensity={.48}/>
+  <directionalLight position={[-4,9,5]} color="#fff0d5" intensity={2.15} castShadow shadow-mapSize={[2048,2048]}/>
+  <pointLight position={[-4,3,1]} color="#ffd8a2" intensity={8} distance={15}/>
+  <pointLight position={[4,3,-3]} color="#b77a39" intensity={6} distance={13}/>
   <pointLight position={[0,5,4]} color="#fff1d8" intensity={7} distance={12}/>
   <Environment preset="night"/>
   <CameraMotion phase={phase}/>
