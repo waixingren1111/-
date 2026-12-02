@@ -108,6 +108,48 @@ function Operator({phase,side}) {
  </group>
 }
 
+
+function MythicGuardian({position,scale=1,variant=0}) {
+ const palette=[
+  {armor:'#252b31',cloth:'#6e2927',metal:'#b58a4b',skin:'#9a7058'},
+  {armor:'#34302b',cloth:'#253b3a',metal:'#8c9a9a',skin:'#b18a6d'},
+  {armor:'#24202d',cloth:'#4a3159',metal:'#c09b62',skin:'#87634f'}
+ ][variant%3]
+ return <group position={position} scale={scale}>
+  <mesh position={[0,1.15,0]} castShadow><capsuleGeometry args={[.34,.72,8,16]}/><meshStandardMaterial color={palette.cloth} roughness={.9}/></mesh>
+  <mesh position={[0,1.25,.19]} castShadow><boxGeometry args={[.58,.48,.16]}/><meshStandardMaterial color={palette.armor} metalness={.58} roughness={.38}/></mesh>
+  <mesh position={[0,1.28,.285]}><torusGeometry args={[.19,.018,8,32]}/><meshStandardMaterial color={palette.metal} metalness={.82}/></mesh>
+  <mesh position={[0,1.82,0]} castShadow><sphereGeometry args={[.245,28,24]}/><meshStandardMaterial color={palette.skin} roughness={.82}/></mesh>
+  <mesh position={[0,1.98,-.025]} castShadow><sphereGeometry args={[.27,24,16,0,Math.PI*2,0,Math.PI*.52]}/><meshStandardMaterial color={palette.armor} metalness={.45}/></mesh>
+  <mesh position={[0,1.68,.2]}><boxGeometry args={[.32,.075,.12]}/><meshStandardMaterial color={palette.armor}/></mesh>
+  <mesh position={[-.39,1.45,0]} rotation={[0,0,-.15]} castShadow><sphereGeometry args={[.2,20,16]}/><meshStandardMaterial color={palette.metal} metalness={.75}/></mesh>
+  <mesh position={[.39,1.45,0]} rotation={[0,0,.15]} castShadow><sphereGeometry args={[.2,20,16]}/><meshStandardMaterial color={palette.metal} metalness={.75}/></mesh>
+  {[-.19,.19].map(x=><mesh key={x} position={[x,.43,0]} castShadow><capsuleGeometry args={[.13,.62,6,12]}/><meshStandardMaterial color={palette.armor} roughness={.7}/></mesh>)}
+  <mesh position={[0,.91,.12]}><boxGeometry args={[.62,.16,.28]}/><meshStandardMaterial color={palette.metal} metalness={.7}/></mesh>
+  <mesh position={[0,2.13,0]} rotation={[0,0,Math.PI/2]}><coneGeometry args={[.09,.42,8]}/><meshStandardMaterial color={palette.metal} metalness={.7}/></mesh>
+ </group>
+}
+
+function MythicSanctuary() {
+ return <group>
+  <mesh rotation={[-Math.PI/2,0,0]} position={[0,-1.18,-2]} receiveShadow><planeGeometry args={[80,80]}/><meshStandardMaterial color="#101715" roughness={1}/></mesh>
+  {[[-5.8,0,-5.8],[5.8,0,-5.8],[-5.8,0,2.8],[5.8,0,2.8]].map(([x,y,z],i)=><group key={i} position={[x,y,z]}>
+   <mesh position={[0,2.1,0]} castShadow><cylinderGeometry args={[.24,.42,4.2,8]}/><meshStandardMaterial color="#302d29" roughness={.95}/></mesh>
+   <mesh position={[0,4.25,0]}><cylinderGeometry args={[.52,.5,.22,8]}/><meshStandardMaterial color="#66513a" roughness={.7}/></mesh>
+  </group>)}
+  <group position={[0,0,-7]}>
+   <mesh position={[0,2.2,0]}><boxGeometry args={[5.4,4.4,.38]}/><meshStandardMaterial color="#1b211f" roughness={1}/></mesh>
+   <mesh position={[0,4.55,0]} rotation={[0,0,Math.PI/4]}><boxGeometry args={[4.5,.35,.65]}/><meshStandardMaterial color="#3b3025" roughness={.9}/></mesh>
+   <mesh position={[0,3.1,.22]}><boxGeometry args={[1.45,2.5,.12]}/><meshStandardMaterial color="#080d0c" emissive="#30170d" emissiveIntensity={.35}/></mesh>
+  </group>
+  {[-4.2,4.2].map((x,i)=><group key={i} position={[x,1.1,-3.4]}>
+   <mesh castShadow><cylinderGeometry args={[.12,.16,.8,10]}/><meshStandardMaterial color="#6d4930" metalness={.5}/></mesh>
+   <pointLight position={[0,.7,0]} color={i?'#ff8a42':'#ffb35a'} intensity={8} distance={7}/>
+   <mesh position={[0,.48,0]}><sphereGeometry args={[.18,16,16]}/><meshBasicMaterial color="#ff9b43"/></mesh>
+  </group>)}
+ </group>
+}
+
 function Table() {
  return <group>
   <mesh receiveShadow position={[0,-.24,0]}><boxGeometry args={[7,.38,4.5]}/><meshStandardMaterial color="#09232d" roughness={.32} metalness={.32}/></mesh>
@@ -120,13 +162,17 @@ function Scene({phase,resetKey,side,round,startElapsed=0}) {
  const angles=SIDE_ANGLE, angle=angles[side]
  const roundSeed=String(round?.round_id||'').split('').reduce((sum,ch)=>sum+ch.charCodeAt(0),0)||1
  return <Canvas shadows dpr={[1,1.6]} camera={{position:[0,5.4,10],fov:38}}>
-  <color attach="background" args={['#071923']}/><ambientLight intensity={.62}/><directionalLight position={[3,8,5]} intensity={1.75} castShadow shadow-mapSize={[1536,1536]}/><pointLight position={[-4,3,1]} color="#21e6e8" intensity={24} distance={12}/><pointLight position={[4,2,-2]} color="#ff3658" intensity={13} distance={10}/><Environment preset="apartment"/>
+  <color attach="background" args={['#080d0c']}/><fog attach="fog" args={['#111713',8,23]}/><ambientLight intensity={.34}/><directionalLight position={[-4,9,5]} color="#c6b99a" intensity={1.35} castShadow shadow-mapSize={[2048,2048]}/><pointLight position={[-4,3,1]} color="#d98b4a" intensity={17} distance={12}/><pointLight position={[4,2,-2]} color="#9c3028" intensity={11} distance={10}/><Environment preset="sunset"/>
   <Physics gravity={[0,-9.81,0]}>
+   <MythicSanctuary/>
    <Table/>
    <RigidBody type="fixed" colliders={false}><CuboidCollider args={[3.4,.08,2.15]} position={[0,-.02,0]}/></RigidBody>
    <Coin key={'coin1-'+resetKey} position={[-.48,.17,.05]} active={phase==='spin'||phase==='reach'||phase==='lift'||phase==='cover'||phase==='done'} delay={0} roundKey={resetKey} result={phase==='uncover'||phase==='revealed'?round?.coin_one:null} startElapsed={startElapsed} seed={roundSeed+1}/>
    <Coin key={'coin2-'+resetKey} position={[.48,.17,.05]} active={phase==='spin'||phase==='reach'||phase==='lift'||phase==='cover'||phase==='done'} delay={1.05} roundKey={resetKey} result={phase==='uncover'||phase==='revealed'?round?.coin_two:null} startElapsed={startElapsed} seed={roundSeed+2}/>
    <group rotation={[0,angle,0]}>
+    <MythicGuardian position={[-2.55,0,-1.55]} scale={.78} variant={0}/>
+    <MythicGuardian position={[2.55,0,-1.55]} scale={.78} variant={1}/>
+    <MythicGuardian position={[-3.05,0,1.15]} scale={.7} variant={2}/>
     <Operator phase={phase} side={side}/>
     <Bowl phase={phase} handSide={side==='left'?-1:1}/>
    </group>
