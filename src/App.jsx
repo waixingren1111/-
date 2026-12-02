@@ -375,10 +375,7 @@ function App() {
         <button className="secondary-button" type="button" onClick={()=>{setMode(mode==='login'?'register':'login');setAdminLogin(false);setMessage('')}}>{mode==='login'?'注册':'返回登录'}</button>
         {mode==='login' && <button className="admin-login-entry" type="button" onClick={()=>{setAdminLogin(!adminLogin);setMessage('')}}><Shield size={16}/>{adminLogin?'切换普通玩家登录':'管理员入口'}</button>}
         {adminLogin && <p className="admin-login-hint">管理员专用登录：使用已授权的管理员账号和密码，系统会在服务端身份权限基础上再次校验。</p>}
-        <p className="auth-hint">仅使用用户名和密码。密码由 Supabase 安全管理。</p>
       </form>
-      <div className="treasure-scene" aria-hidden="true"><div className="coin coin-one">¥</div><div className="coin coin-two">¥</div><div className="coin coin-three">¥</div><div className="chest-lid"/><div className="chest-body"><div className="chest-lock"/></div><div className="cloud cloud-left"/><div className="cloud cloud-right"/></div>
-      {!isSupabaseConfigured && <div className="config-note">开发提示：配置 .env.local 后即可连接 Supabase。</div>}
     </main>
   )
 }
