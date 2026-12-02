@@ -47,6 +47,12 @@ jobs:
       - name: Generate Android project
         run: npx cap add android
 
+      - name: Generate launcher icons from the app's original icon
+        run: |
+          mkdir -p resources
+          cp public/bao-icon.png resources/icon.png
+          npx --yes @capacitor/assets generate --android --iconBackgroundColor '#061a35'
+
       - name: Sync Capacitor
         run: npx cap sync android
 
