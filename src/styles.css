@@ -902,3 +902,23 @@ button{cursor:pointer}
   border:1px solid #c0aaff!important;
   box-shadow:inset 0 1px 0 #ffffff40,0 4px 12px #39217f55!important;
 }
+
+
+/* 图标主题色：大厅、独立房间与3D场景使用中国红；房间卡片使用图标金色。 */
+.player-dashboard .lobby-shell.vault-lobby{
+  background:linear-gradient(135deg,#f04432 0%,#d51b20 52%,#a90812 100%)!important;
+}
+.player-dashboard .vault-room-card{
+  background:linear-gradient(145deg,#fff0a8 0%,#f6c64e 48%,#c47a19 100%)!important;
+}
+.player-dashboard .vault-room-3d{
+  background:linear-gradient(145deg,#f04432 0%,#a90812 100%)!important;
+}
+.player-dashboard .game-room{
+  background:linear-gradient(145deg,#f04432 0%,#d51b20 52%,#a90812 100%)!important;
+  border-color:#f6c64e!important;
+}
+.player-dashboard .game-room .game-stage{
+  background:linear-gradient(145deg,#f04432 0%,#a90812 100%)!important;
+  border-color:#f6c64e!important;
+}
