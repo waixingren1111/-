@@ -45,9 +45,11 @@ function Coin({position,delay,active,roundKey,result,startElapsed=0,seed=1,visib
   body.current.setAngvel({x:0,y:speed,z:0},true)
  })
  return <RigidBody ref={body} type="dynamic" colliders="cuboid" position={position} friction={0.82} restitution={0.16} linearDamping={0.16} angularDamping={0.04} visible={visible}>
-  <mesh castShadow receiveShadow><cylinderGeometry args={[0.34,0.34,0.055,64]}/><meshStandardMaterial color="#e7e8e3" metalness={0.78} roughness={0.28}/></mesh>
-  <mesh rotation={[Math.PI/2,0,0]} position={[0,0.029,0]}><torusGeometry args={[0.27,0.012,8,64]}/><meshStandardMaterial color="#aeb5b6" metalness={0.9} roughness={0.25}/></mesh>
-  <mesh position={[0,0.031,0]} rotation={[-Math.PI/2,0,0]}><circleGeometry args={[0.19,48]}/><meshStandardMaterial color="#d2d6d3" metalness={0.8} roughness={0.3}/></mesh>
+  <mesh castShadow receiveShadow><cylinderGeometry args={[0.34,0.34,0.065,64]}/><meshStandardMaterial color="#b66b35" metalness={0.78} roughness={0.34}/></mesh>
+  <mesh rotation={[Math.PI/2,0,0]} position={[0,0.034,0]}><torusGeometry args={[0.285,0.018,10,64]}/><meshStandardMaterial color="#e2a15a" metalness={0.88} roughness={0.26}/></mesh>
+  <mesh position={[0,0.036,0]} rotation={[-Math.PI/2,0,0]}><circleGeometry args={[0.235,48]}/><meshStandardMaterial color="#c9874c" metalness={0.82} roughness={0.32}/></mesh>
+  <mesh position={[0,0.039,0]} rotation={[-Math.PI/2,0,0]}><torusGeometry args={[0.155,0.012,8,48]}/><meshStandardMaterial color="#8f4d29" metalness={0.72} roughness={0.38}/></mesh>
+  <mesh position={[0,0.041,0]} rotation={[-Math.PI/2,0,0]}><circleGeometry args={[0.075,32]}/><meshStandardMaterial color="#d99b5c" metalness={0.7} roughness={0.36}/></mesh>
  </RigidBody>
 }
 
@@ -60,29 +62,30 @@ function Finger({x,thumb=false,grip}) {
 }
 
 function Bowl({phase,handSide}) {
- const ref=useRef()
- useEffect(()=>{
-  if(!ref.current)return
-  if(['cover','done','betting'].includes(phase))ref.current.position.set(0,.04,0)
-  if(phase==='uncover'||phase==='revealed')ref.current.position.set(handSide*.72,1.75,-1.42)
- },[])
+ const ref=useRef(), uncoverElapsed=useRef(0)
+ useEffect(()=>{uncoverElapsed.current=0},[phase])
  useFrame((_,dt)=>{
   if(!ref.current)return
+  if(phase==='uncover')uncoverElapsed.current+=dt
   const hand=new THREE.Vector3(handSide*.70,.66,-2.01)
   const lifted=new THREE.Vector3(handSide*.72,1.75,-1.42)
   const centre=new THREE.Vector3(0,.04,0)
   let target=hand
   if(phase==='lift')target=lifted
   if(['cover','done','betting'].includes(phase))target=centre
-  if(phase==='uncover'||phase==='revealed')target=lifted
-  ref.current.position.lerp(target,1-Math.exp(-dt*(phase==='cover'?11:phase==='uncover'?3.4:4.2)))
-  const tilt=phase==='cover'||phase==='betting'?0:phase==='uncover'?.10:0
+  // Keep the bowl closed over the coins for a deliberate 1.8-second suspense pause.
+  if(phase==='uncover')target=uncoverElapsed.current<1.8?centre:lifted
+  if(phase==='revealed')target=lifted
+  ref.current.position.lerp(target,1-Math.exp(-dt*(phase==='cover'?10:phase==='uncover'?2.8:4.2)))
+  const tilt=phase==='uncover'&&uncoverElapsed.current>=1.8?.10:0
   ref.current.rotation.z=THREE.MathUtils.damp(ref.current.rotation.z,tilt,3,dt)
  })
  return <group ref={ref} position={[.70,.66,-2.01]}>
-  <mesh castShadow receiveShadow><sphereGeometry args={[0.72,64,40,0,Math.PI*2,0,Math.PI*.5]}/><meshStandardMaterial color="#eee8d9" roughness={0.2} metalness={0.08} side={THREE.DoubleSide}/></mesh>
-  <mesh position={[0,0.012,0]}><torusGeometry args={[0.715,0.045,16,72]}/><meshStandardMaterial color="#c7b28b" metalness={0.52} roughness={0.3}/></mesh>
-  <mesh position={[0,0.31,0]}><torusGeometry args={[0.34,0.012,8,48]}/><meshStandardMaterial color="#d6b36f" metalness={0.7}/></mesh>
+  {/* Inverted ivory porcelain bowl: rounded wall, thick foot ring and glazed rim. */}
+  <mesh castShadow receiveShadow><sphereGeometry args={[0.72,64,40,0,Math.PI*2,0,Math.PI*.5]}/><meshStandardMaterial color="#f0eadc" roughness={0.16} metalness={0.035} side={THREE.DoubleSide}/></mesh>
+  <mesh position={[0,0.012,0]}><torusGeometry args={[0.715,0.052,16,72]}/><meshStandardMaterial color="#d8c9aa" metalness={0.22} roughness={0.22}/></mesh>
+  <mesh position={[0,0.31,0]}><torusGeometry args={[0.34,0.014,8,48]}/><meshStandardMaterial color="#c8b58f" metalness={0.34} roughness={0.24}/></mesh>
+  <mesh position={[0,0.315,0]}><cylinderGeometry args={[0.31,0.34,0.035,48]}/><meshStandardMaterial color="#e9dfca" roughness={0.2}/></mesh>
  </group>
 }
 
@@ -93,8 +96,8 @@ function Operator({phase,side}) {
   const t=state.clock.elapsedTime
   if(torso.current){torso.current.position.y=1.18+Math.sin(t*1.4)*.018;torso.current.rotation.x=THREE.MathUtils.damp(torso.current.rotation.x,phase==='cover'||phase==='betting'?-.09:0,3,dt)}
   if(head.current){head.current.rotation.y=Math.sin(t*.48)*.08;head.current.rotation.x=THREE.MathUtils.damp(head.current.rotation.x,phase==='cover'||phase==='betting'?.12:0,2,dt)}
-  if(rightUpper.current){rightUpper.current.rotation.z=THREE.MathUtils.damp(rightUpper.current.rotation.z,grip?-.95:phase==='spin'?-.25:-.08,3,dt);rightUpper.current.rotation.x=THREE.MathUtils.damp(rightUpper.current.rotation.x,grip?-.35:0,3,dt)}
-  if(rightLower.current){rightLower.current.rotation.z=THREE.MathUtils.damp(rightLower.current.rotation.z,grip?-.48:0,4,dt);rightLower.current.rotation.x=THREE.MathUtils.damp(rightLower.current.rotation.x,grip?-.4:0,4,dt)}
+  if(rightUpper.current){const shake=phase==='spin'?Math.sin(t*23)*.28:0;const target=grip?-.95:phase==='spin'?-.48+shake:-.08;rightUpper.current.rotation.z=THREE.MathUtils.damp(rightUpper.current.rotation.z,target,phase==='spin'?14:3,dt);rightUpper.current.rotation.x=THREE.MathUtils.damp(rightUpper.current.rotation.x,grip?-.35:phase==='spin'?Math.sin(t*19)*.12:0,phase==='spin'?12:3,dt)}
+  if(rightLower.current){const shake=phase==='spin'?Math.sin(t*25+.7)*.24:0;rightLower.current.rotation.z=THREE.MathUtils.damp(rightLower.current.rotation.z,grip?-.48:phase==='spin'?-.18+shake:0,phase==='spin'?16:4,dt);rightLower.current.rotation.x=THREE.MathUtils.damp(rightLower.current.rotation.x,grip?-.4:phase==='spin'?Math.cos(t*21)*.14:0,phase==='spin'?14:4,dt)}
   if(rightHand.current){rightHand.current.rotation.x=THREE.MathUtils.damp(rightHand.current.rotation.x,grip?-Math.PI/2:0,4,dt)}
   if(leftUpper.current)leftUpper.current.rotation.z=THREE.MathUtils.damp(leftUpper.current.rotation.z,phase==='spin'?.42:.08,3,dt)
  })
@@ -132,41 +135,37 @@ function MythicGuardian({position,scale=1,variant=0}) {
 
 function MythicSanctuary() {
  return <group>
-  {/* Dark, elegant casino lounge surrounding the player's long table. */}
+  {/* Traditional private Chinese tea-house: aged timber, carved panels and lanterns. */}
   <mesh rotation={[-Math.PI/2,0,0]} position={[0,-1.2,-2]} receiveShadow>
-   <planeGeometry args={[80,80]}/><meshStandardMaterial color="#28272a" roughness={.88}/>
+   <planeGeometry args={[80,80]}/><meshStandardMaterial color="#24170f" roughness={.94}/>
   </mesh>
-  <mesh position={[0,2.25,-7.4]}><boxGeometry args={[16,6.5,.45]}/><meshStandardMaterial color="#242126" roughness={.82}/></mesh>
+  <mesh position={[0,2.25,-7.4]}><boxGeometry args={[16,6.5,.5]}/><meshStandardMaterial color="#3a2115" roughness={.88}/></mesh>
   {[-6.2,-3.1,0,3.1,6.2].map((x,i)=><group key={i} position={[x,2.2,-7.12]}>
-   <mesh><boxGeometry args={[2.9,5.9,.08]}/><meshStandardMaterial color={i%2?"#49352c":"#3a3030"} roughness={.72}/></mesh>
-   <mesh position={[0,0,.06]}><boxGeometry args={[2.58,5.55,.025]}/><meshStandardMaterial color="#28242a" roughness={.8}/></mesh>
-   <mesh position={[0,0,.085]}><boxGeometry args={[2.35,5.28,.018]}/><meshStandardMaterial color="#393034" roughness={.86}/></mesh>
+   <mesh><boxGeometry args={[2.9,5.9,.1]}/><meshStandardMaterial color={i%2?"#603a24":"#4a2c1b"} roughness={.86}/></mesh>
+   <mesh position={[0,0,.07]}><boxGeometry args={[2.58,5.55,.025]}/><meshStandardMaterial color="#28170f" roughness={.92}/></mesh>
+   <mesh position={[0,0,.095]}><boxGeometry args={[2.35,5.28,.02]}/><meshStandardMaterial color="#4b2b1b" roughness={.9}/></mesh>
+   <mesh position={[0,0,.11]}><boxGeometry args={[.045,5.1,.025]}/><meshStandardMaterial color="#81502d" roughness={.78}/></mesh>
   </group>)}
   {[-5.7,5.7].map((x,i)=><group key={i} position={[x,0,-4.2]}>
-   <mesh position={[0,1.75,0]} castShadow><cylinderGeometry args={[.13,.2,3.5,16]}/><meshStandardMaterial color="#43342c" roughness={.45}/></mesh>
-   <mesh position={[0,3.55,0]}><cylinderGeometry args={[.56,.48,.18,32]}/><meshStandardMaterial color="#b58b50" metalness={.7} roughness={.25}/></mesh>
-   <mesh position={[0,3.35,0]}><sphereGeometry args={[.17,20,16]}/><meshBasicMaterial color="#ffe2a6"/></mesh>
-   <pointLight position={[0,3.2,0]} color="#ffd28b" intensity={13} distance={9}/>
+   <mesh position={[0,1.75,0]} castShadow><cylinderGeometry args={[.13,.2,3.5,16]}/><meshStandardMaterial color="#4a2b19" roughness={.68}/></mesh>
+   <mesh position={[0,3.55,0]}><cylinderGeometry args={[.56,.48,.18,32]}/><meshStandardMaterial color="#9b5c2e" metalness={.38} roughness={.36}/></mesh>
+   <mesh position={[0,3.35,0]}><sphereGeometry args={[.17,20,16]}/><meshBasicMaterial color="#ffd28a"/></mesh>
+   <pointLight position={[0,3.2,0]} color="#ffc477" intensity={11} distance={9}/>
+   <mesh position={[0,3.78,0]}><cylinderGeometry args={[.035,.035,.18,12]}/><meshStandardMaterial color="#81502d"/></mesh>
   </group>)}
-  <mesh position={[0,4.9,-4.8]}><boxGeometry args={[5.2,.09,.3]}/><meshStandardMaterial color="#b58b50" metalness={.75}/></mesh>
-  <mesh position={[0,4.65,-4.8]}><boxGeometry args={[4.4,.05,.22]}/><meshStandardMaterial color="#f1d9a9" emissive="#7c5425" emissiveIntensity={.2}/></mesh>
-  {/* empty upholstered chairs at the sides; the dealer is directly opposite the player */}
-  {[-4.3,4.3].map((x,i)=><group key={i} position={[x,0,-.9]}>
-   <mesh position={[0,.48,0]} castShadow><boxGeometry args={[1.12,.16,.95]}/><meshStandardMaterial color="#332d31" roughness={.78}/></mesh>
-   <mesh position={[0,1.05,-.38]} castShadow><boxGeometry args={[1.12,1.1,.18]}/><meshStandardMaterial color="#623d37" roughness={.8}/></mesh>
-   {[-.42,.42].map(dx=><mesh key={dx} position={[dx,.22,0]}><cylinderGeometry args={[.05,.07,.44,12]}/><meshStandardMaterial color="#a17b48" metalness={.5}/></mesh>)}
-  </group>)}
+  <mesh position={[0,4.9,-4.8]}><boxGeometry args={[5.2,.09,.3]}/><meshStandardMaterial color="#8b552d" roughness={.72}/></mesh>
+  <mesh position={[0,4.65,-4.8]}><boxGeometry args={[4.4,.05,.22]}/><meshStandardMaterial color="#f1d9a9" emissive="#8b5b24" emissiveIntensity={.25}/></mesh>
  </group>
 }
 function Table() {
  return <group>
-  {/* Long pearl-grey tabletop with a pale stone surface and silver trim. */}
-  <mesh receiveShadow position={[0,-.28,0]}><boxGeometry args={[8.4,.48,3.85]}/><meshStandardMaterial color="#777b80" roughness={.32} metalness={.22}/></mesh>
-  <mesh receiveShadow position={[0,-.035,0]}><boxGeometry args={[8.34,.09,3.8]}/><meshStandardMaterial color="#d6d9d9" roughness={.24} metalness={.52}/></mesh>
-  <mesh receiveShadow position={[0,.025,0]}><boxGeometry args={[8.16,.075,3.62]}/><meshStandardMaterial color="#e9e9e5" roughness={.34} metalness={.12}/></mesh>
-  <mesh position={[0,.067,0]}><boxGeometry args={[7.75,.012,3.2]}/><meshStandardMaterial color="#f7f7f2" roughness={.42}/></mesh>
-  {[-3.8,3.8].map(x=>[-1.55,1.55].map(z=><mesh key={x+':'+z} position={[x,-1.12,z]} castShadow><cylinderGeometry args={[.15,.2,1.72,18]}/><meshStandardMaterial color="#666b70" roughness={.42}/></mesh>))}
-  {[-4.08,4.08].map(x=><mesh key={x} position={[x,-.02,0]}><boxGeometry args={[.025,.09,3.75]}/><meshStandardMaterial color="#f8f5ec" metalness={.82} roughness={.2}/></mesh>)}
+  {/* Solid aged walnut table, broad wooden top and hand-worn edges. */}
+  <mesh receiveShadow position={[0,-.28,0]}><boxGeometry args={[8.4,.48,3.85]}/><meshStandardMaterial color="#3a2115" roughness={.68}/></mesh>
+  <mesh receiveShadow position={[0,-.035,0]}><boxGeometry args={[8.34,.09,3.8]}/><meshStandardMaterial color="#6a3c22" roughness={.48}/></mesh>
+  <mesh receiveShadow position={[0,.025,0]}><boxGeometry args={[8.16,.075,3.62]}/><meshStandardMaterial color="#84512f" roughness={.43}/></mesh>
+  <mesh position={[0,.067,0]}><boxGeometry args={[7.75,.012,3.2]}/><meshStandardMaterial color="#98653c" roughness={.52}/></mesh>
+  {[-3.8,3.8].map(x=>[-1.55,1.55].map(z=><mesh key={x+':'+z} position={[x,-1.12,z]} castShadow><cylinderGeometry args={[.15,.2,1.72,18]}/><meshStandardMaterial color="#4a2b19" roughness={.64}/></mesh>))}
+  {[-4.08,4.08].map(x=><mesh key={x} position={[x,-.02,0]}><boxGeometry args={[.055,.09,3.75]}/><meshStandardMaterial color="#4a2b19" roughness={.55}/></mesh>)}
  </group>
 }
 function CameraMotion({phase}) {
@@ -188,20 +187,20 @@ function CameraMotion({phase}) {
 function Scene({phase,resetKey,side,round,startElapsed=0}) {
  const roundSeed=String(round?.round_id||'').split('').reduce((sum,ch)=>sum+ch.charCodeAt(0),0)||1
  return <Canvas shadows dpr={[1,1.6]} gl={{antialias:true, toneMapping:THREE.ACESFilmicToneMapping, toneMappingExposure:1.12}} camera={{position:[0,5.1,10.8],fov:39}}>
-  <color attach="background" args={['#17191d']}/><fog attach="fog" args={['#17191d',13,30]}/>
-  <ambientLight intensity={.48}/>
-  <directionalLight position={[-4,9,5]} color="#fff0d5" intensity={2.15} castShadow shadow-mapSize={[2048,2048]}/>
-  <pointLight position={[-4,3,1]} color="#ffd8a2" intensity={8} distance={15}/>
-  <pointLight position={[4,3,-3]} color="#b77a39" intensity={6} distance={13}/>
-  <pointLight position={[0,5,4]} color="#fff1d8" intensity={7} distance={12}/>
-  <Environment preset="night"/>
+  <color attach="background" args={['#1b100b']}/><fog attach="fog" args={['#1b100b',13,30]}/>
+  <ambientLight intensity={.55}/>
+  <directionalLight position={[-4,9,5]} color="#ffe0b3" intensity={2.1} castShadow shadow-mapSize={[2048,2048]}/>
+  <pointLight position={[-4,3,1]} color="#ffc47a" intensity={8} distance={15}/>
+  <pointLight position={[4,3,-3]} color="#b76a32" intensity={5} distance={13}/>
+  <pointLight position={[0,5,4]} color="#ffebc9" intensity={6} distance={12}/>
+  <Environment preset="sunset"/>
   <CameraMotion phase={phase}/>
   <Physics gravity={[0,-9.81,0]}>
    <MythicSanctuary/>
    <Table/>
    <RigidBody type="fixed" colliders={false}><CuboidCollider args={[3.4,.08,2.15]} position={[0,-.02,0]}/></RigidBody>
-   <Coin key={'coin1-'+resetKey} position={[-.48,.17,.05]} active={phase==='spin'||phase==='reach'||phase==='lift'||phase==='cover'||phase==='done'} visible={!['cover','betting'].includes(phase)} delay={0} roundKey={resetKey} result={phase==='uncover'||phase==='revealed'?round?.coin_one:null} startElapsed={startElapsed} seed={roundSeed+1}/>
-   <Coin key={'coin2-'+resetKey} position={[.48,.17,.05]} active={phase==='spin'||phase==='reach'||phase==='lift'||phase==='cover'||phase==='done'} visible={!['cover','betting'].includes(phase)} delay={1.05} roundKey={resetKey} result={phase==='uncover'||phase==='revealed'?round?.coin_two:null} startElapsed={startElapsed} seed={roundSeed+2}/>
+   <Coin key={'coin1-'+resetKey} position={[-.48,.17,.05]} active={phase==='spin'||phase==='reach'||phase==='lift'||phase==='cover'||phase==='done'} visible={phase==='revealed'} delay={0} roundKey={resetKey} result={phase==='revealed'?round?.coin_one:null} startElapsed={startElapsed} seed={roundSeed+1}/>
+   <Coin key={'coin2-'+resetKey} position={[.48,.17,.05]} active={phase==='spin'||phase==='reach'||phase==='lift'||phase==='cover'||phase==='done'} visible={phase==='revealed'} delay={1.05} roundKey={resetKey} result={phase==='revealed'?round?.coin_two:null} startElapsed={startElapsed} seed={roundSeed+2}/>
    <Operator phase={phase} side="front"/>
    <Bowl phase={phase} handSide={1}/>
   </Physics>
@@ -415,7 +414,7 @@ export default function GameTable({room,onBack,onSettled,initialBalance=0}) {
   </header>
   <div className="game-stage">
    <Scene phase={phase} resetKey={run} side={side} round={round} startElapsed={animationElapsed}/>
-   <div className="host-dialogue" aria-live="polite">{phase==='ready'?'老板，您来了！祝您多多赢钱':phase==='spin'?'老板，哪我就开始弹宝了！您可看好哦！':phase==='betting'?'老板，请看好碗，选好下注。':phase==='uncover'?'老板，看好了，我现在慢慢揭开。':phase==='revealed'?'开了！祝老板下局好运！':'请老板看好，马上开始。'}</div>
+   <div className="host-dialogue" aria-live="polite">{phase==='ready'?'宝官已就位，请看宝。':phase==='spin'?'宝官正在摇宝，请盯紧宝壳。':phase==='betting'?'宝壳已扣稳，请确认下注。':phase==='uncover'?'宝官稍作停顿，准备揭宝。':phase==='revealed'?'宝已揭开，结果以本局系统记录为准。':'宝官正在放宝，请稍候。'}</div>
    <div className="stage-caption"><span className="stage-dot"/>{phaseText[phase]}</div>
   </div>
   <div className="game-controls">
