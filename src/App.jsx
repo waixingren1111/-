@@ -356,7 +356,7 @@ function App() {
            ) : !isAdmin && playerView === 'lobby' ? (
             <section className="lobby-shell vault-lobby">
               <header className="lobby-player-header">
-                <div className="lobby-player-brand"><TreasureMark/><div><b>押宝游戏大厅</b><small>好运开启 · 欢乐每一刻</small></div></div>
+                <div className="lobby-player-brand"><TreasureMark/><div><b>押宝游戏大厅</b><small>欢迎加入 · 传统娱乐</small></div></div>
                 <div className="lobby-player-identity">
                   <span>玩家用户名：<b>{profileName || username || '玩家'}</b></span>
                   <span>剩余积分：<b>{fmt(wallet?.balance ?? 0)}</b></span>
