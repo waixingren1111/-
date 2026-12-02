@@ -81,7 +81,7 @@ function Bowl({phase,handSide}) {
  })
  return <group ref={ref} position={[.70,.66,-2.01]}>
   <mesh castShadow receiveShadow><sphereGeometry args={[0.72,64,40,0,Math.PI*2,0,Math.PI*.5]}/><meshStandardMaterial color="#eee8d9" roughness={0.2} metalness={0.08} side={THREE.DoubleSide}/></mesh>
-  <mesh position={[0,0.012,0]}><torusGeometry args={[0.715,0.045,16,72]}/><meshStandardMaterial color="#c69a55" metalness={0.76} roughness={0.18}/></mesh>
+  <mesh position={[0,0.012,0]}><torusGeometry args={[0.715,0.045,16,72]}/><meshStandardMaterial color="#21dfe0" metalness={0.86} roughness={0.16}/></mesh>
   <mesh position={[0,0.31,0]}><torusGeometry args={[0.34,0.012,8,48]}/><meshStandardMaterial color="#d6b36f" metalness={0.7}/></mesh>
  </group>
 }
@@ -110,8 +110,8 @@ function Operator({phase,side}) {
 
 function Table() {
  return <group>
-  <mesh receiveShadow position={[0,-.24,0]}><boxGeometry args={[7,.38,4.5]}/><meshStandardMaterial color="#5b3020" roughness={.38}/></mesh>
-  <mesh receiveShadow position={[0,-.045,0]}><boxGeometry args={[6.9,.035,4.4]}/><meshStandardMaterial color="#9a5c35" roughness={.3}/></mesh>
+  <mesh receiveShadow position={[0,-.24,0]}><boxGeometry args={[7,.38,4.5]}/><meshStandardMaterial color="#09232d" roughness={.32} metalness={.32}/></mesh>
+  <mesh receiveShadow position={[0,-.045,0]}><boxGeometry args={[6.9,.035,4.4]}/><meshStandardMaterial color="#0d5962" roughness={.24} metalness={.38}/></mesh>
   {[-2.7,2.7].map(x=>[-1.65,1.65].map(z=><mesh key={x+':'+z} position={[x,-1.15,z]} castShadow><cylinderGeometry args={[.13,.18,1.8,16]}/><meshStandardMaterial color="#4c271c" roughness={.5}/></mesh>))}
  </group>
 }
@@ -120,7 +120,7 @@ function Scene({phase,resetKey,side,round,startElapsed=0}) {
  const angles=SIDE_ANGLE, angle=angles[side]
  const roundSeed=String(round?.round_id||'').split('').reduce((sum,ch)=>sum+ch.charCodeAt(0),0)||1
  return <Canvas shadows dpr={[1,1.6]} camera={{position:[0,5.4,10],fov:38}}>
-  <color attach="background" args={['#f4e8d3']}/><ambientLight intensity={.72}/><directionalLight position={[3,8,5]} intensity={2.1} castShadow shadow-mapSize={[1536,1536]}/><Environment preset="apartment"/>
+  <color attach="background" args={['#071923']}/><ambientLight intensity={.62}/><directionalLight position={[3,8,5]} intensity={1.75} castShadow shadow-mapSize={[1536,1536]}/><pointLight position={[-4,3,1]} color="#21e6e8" intensity={24} distance={12}/><pointLight position={[4,2,-2]} color="#ff3658" intensity={13} distance={10}/><Environment preset="apartment"/>
   <Physics gravity={[0,-9.81,0]}>
    <Table/>
    <RigidBody type="fixed" colliders={false}><CuboidCollider args={[3.4,.08,2.15]} position={[0,-.02,0]}/></RigidBody>
