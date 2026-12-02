@@ -636,3 +636,19 @@ button{cursor:pointer}
  .player-dashboard .lobby-side-nav button{min-height:39px;padding:8px 11px;font-size:12px}
  .game-room{padding:10px;border-radius:15px}
 }
+
+
+/* Dark-night purple and gold lobby backdrop only; preserve every button color. */
+.player-dashboard .lobby-shell.vault-lobby{
+  background:radial-gradient(ellipse at 50% 8%,#463653 0%,#2b2038 48%,#171321 100%);
+}
+.player-dashboard .lobby-shell.vault-lobby::before{
+  color:#d2ae70;
+  opacity:.13;
+}
+.player-dashboard .lobby-shell.vault-lobby::after{
+  background:
+    radial-gradient(circle at 12% 26%,transparent 0 24px,#d2ae70 25px 26px,transparent 27px),
+    radial-gradient(circle at 88% 48%,transparent 0 34px,#d2ae70 35px 36px,transparent 37px),
+    radial-gradient(ellipse at 50% 0%,#d2ae702b,transparent 58%);
+}
