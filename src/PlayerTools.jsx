@@ -7,12 +7,10 @@ const statusLabel = (s) => s === 'pending' ? '待审核' : s === 'approved' ? '�
 const sourceLabel = (s) => ({ credit:'上分', debit:'下分', welfare:'福利', game:'游戏', adjustment:'后台调整' }[s] || s)
 
 export default function PlayerTools(props) {
-  const { view, setView, profileName, wallet, pointRequests, welfareRequests, ledger, gameRecords,
-    requestType, setRequestType, requestAmount, setRequestAmount, requestNote, setRequestNote,
-    welfareAmount, setWelfareAmount, welfareNote, setWelfareNote, submitting, createPointRequest,
-    createWelfareRequest, user, supportMessages, supportInput, setSupportInput, supportSending,
-    sendSupportMessage, refreshSupportMessages } = props
-  const balance = wallet?.balance ?? 0
+  const { view, setView, profileName, pointRequests, welfareRequests, ledger, gameRecords,
+    requestAmount, setRequestAmount, welfareAmount, setWelfareAmount, welfareNote, setWelfareNote,
+    submitting, createPointRequest, createWelfareRequest, user, supportMessages, supportInput,
+    setSupportInput, supportSending, sendSupportMessage, refreshSupportMessages } = props
   const back = <button className="player-tool-back" onClick={() => setView('lobby')}>‹ 返回游戏大厅</button>
   if (view === 'support') return <section className="player-tool-page">
     <div className="player-tool-head">{back}<div><span>LIVE CUSTOMER SERVICE</span><h1>在线客服</h1><p>在这里直接与平台管理员沟通</p></div></div>
@@ -23,17 +21,15 @@ export default function PlayerTools(props) {
     </section>
   </section>
   if (view === 'wallet') return <section className="player-tool-page">
-    <div className="player-tool-head">{back}<div><span>PLAYER WALLET</span><h1>钱包管理</h1><p>查看余额并提交上分或下分申请</p></div></div>
-    <section className="wallet-hero"><div className="wallet-label"><Wallet size={19}/>我的游戏积分</div><div className="wallet-balance">{fmt(balance)}</div><div className="wallet-foot">更新于 {dateFmt(wallet?.updated_at)}</div></section>
-    <section className="panel"><div className="panel-heading"><h2><ArrowUpFromLine size={19}/>上分 / 下分申请</h2></div><form className="request-form" onSubmit={createPointRequest}>
-      <div className="segmented"><button type="button" className={requestType === 'credit' ? 'selected' : ''} onClick={() => setRequestType('credit')}>申请上分</button><button type="button" className={requestType === 'debit' ? 'selected' : ''} onClick={() => setRequestType('debit')}>申请下分</button></div>
-      <label>申请积分<input type="number" min="1" step="1" value={requestAmount} onChange={e => setRequestAmount(e.target.value)} required/></label><label>备注（选填）<input value={requestNote} onChange={e => setRequestNote(e.target.value)}/></label><button className="form-submit" disabled={submitting}>{submitting ? '提交中…' : '提交申请'}</button>
+    <div className="player-tool-head"><div><span>PLAYER POINTS</span><h1>上下分</h1><p>输入上分数字并提交申请，管理员审核通过后到账</p></div></div>
+    <section className="panel"><div className="panel-heading"><h2><ArrowUpFromLine size={19}/>申请上分</h2></div><form className="request-form" onSubmit={createPointRequest}>
+      <label>上分数字<input type="number" min="1" step="1" value={requestAmount} onChange={e => setRequestAmount(e.target.value)} required inputMode="numeric" placeholder="请输入上分数字"/></label>
+      <button className="form-submit" disabled={submitting || !requestAmount || Number(requestAmount) <= 0}>{submitting ? '提交中…' : '申请上分'}</button>
     </form></section>
-    <section className="panel"><div className="panel-heading"><h2><ClipboardList size={19}/>我的上/下分申请记录</h2></div><div className="table-wrap"><table className="admin-table"><thead><tr><th>类型</th><th>积分</th><th>备注</th><th>状态</th><th>申请时间</th></tr></thead><tbody>{pointRequests.map(r => <tr key={r.id}><td>{r.request_type === 'credit' ? '上分' : '下分'}</td><td>{fmt(r.amount)}</td><td>{r.note || '—'}</td><td>{statusLabel(r.status)}</td><td>{dateFmt(r.created_at)}</td></tr>)}{!pointRequests.length && <tr><td colSpan="5" className="empty-cell">暂无申请记录</td></tr>}</tbody></table></div></section>
+    <section className="panel"><div className="panel-heading"><h2><ClipboardList size={19}/>我的上分申请记录</h2></div><div className="table-wrap"><table className="admin-table"><thead><tr><th>申请数字</th><th>状态</th><th>申请时间</th></tr></thead><tbody>{pointRequests.map(r => <tr key={r.id}><td>{fmt(r.amount)}</td><td>{statusLabel(r.status)}</td><td>{dateFmt(r.created_at)}</td></tr>)}{!pointRequests.length && <tr><td colSpan="3" className="empty-cell">暂无申请记录</td></tr>}</tbody></table></div></section>
   </section>
   if (view === 'ledger') return <section className="player-tool-page">
     <div className="player-tool-head">{back}<div><span>POINT HISTORY</span><h1>积分流水</h1><p>核对每一笔积分变动与游戏结果</p></div></div>
-    <section className="wallet-hero"><div className="wallet-label">当前积分余额</div><div className="wallet-balance">{fmt(balance)}</div></section>
     <section className="panel"><div className="panel-heading"><h2><History size={19}/>积分变动明细</h2></div><div className="table-wrap"><table className="admin-table"><thead><tr><th>类型</th><th>变动</th><th>变动后余额</th><th>说明</th><th>时间</th></tr></thead><tbody>{ledger.map(r => <tr key={r.id}><td>{sourceLabel(r.source)}</td><td>{fmt(r.delta)}</td><td>{fmt(r.balance_after)}</td><td>{r.note || '—'}</td><td>{dateFmt(r.created_at)}</td></tr>)}{!ledger.length && <tr><td colSpan="5" className="empty-cell">暂无积分流水</td></tr>}</tbody></table></div></section>
     <section className="panel"><div className="panel-heading"><h2><TrendingUp size={19}/>游戏输赢记录</h2></div><div className="table-wrap"><table className="admin-table"><thead><tr><th>游戏</th><th>下注</th><th>输赢</th><th>时间</th></tr></thead><tbody>{gameRecords.map(r => <tr key={r.id}><td>{r.game_name}</td><td>{fmt(r.stake)}</td><td>{fmt(r.net_result)}</td><td>{dateFmt(r.created_at)}</td></tr>)}{!gameRecords.length && <tr><td colSpan="4" className="empty-cell">暂无游戏记录</td></tr>}</tbody></table></div></section>
   </section>
