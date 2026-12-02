@@ -47,9 +47,7 @@ function App() {
   const [allLedger, setAllLedger] = useState([])
   const [allGames, setAllGames] = useState([])
   const [allRake, setAllRake] = useState([])
-  const [requestType, setRequestType] = useState('credit')
   const [requestAmount, setRequestAmount] = useState('')
-  const [requestNote, setRequestNote] = useState('')
   const [welfareAmount, setWelfareAmount] = useState('')
   const [welfareNote, setWelfareNote] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -167,10 +165,10 @@ function App() {
     setSubmitting(true); setDataError('')
     try {
       const { error } = await supabase.from('point_requests').insert({
-        user_id: user.id, request_type: requestType, amount, note: requestNote.trim() || null, status: 'pending',
+        user_id: user.id, request_type: 'credit', amount, note: null, status: 'pending',
       })
       if (error) throw error
-      setRequestAmount(''); setRequestNote('')
+      setRequestAmount('')
       await loadDashboard()
     } catch (error) { setDataError(error.message || '申请提交失败。') }
     finally { setSubmitting(false) }
@@ -288,7 +286,7 @@ function App() {
               <section className="panel">
                 <div className="panel-heading"><h2><ArrowUpFromLine size={19} />上下分申请审核</h2><span>{pendingPoint.length} 条待处理</span></div>
                 <div className="request-list">
-                  {pendingPoint.map((r) => <div className="review-row" key={r.id}><div className="request-main"><b>{adminNames[r.user_id] || '未知玩家'} · {r.request_type === 'credit' ? '上分申请' : '下分申请'}</b><strong>{fmt(r.amount)} 积分</strong><small>{r.note || '未填写备注'} · {dateFmt(r.created_at)}</small></div><div className="review-actions"><button className="approve" disabled={!!reviewing} onClick={() => review('point', r.id, 'approved')}><Check size={15}/>同意</button><button className="reject" disabled={!!reviewing} onClick={() => review('point', r.id, 'rejected')}><X size={15}/>驳回</button></div></div>)}
+                  {pendingPoint.map((r) => <div className="review-row" key={r.id}><div className="request-main"><b>{adminNames[r.user_id] || '未知玩家'} · {r.request_type === 'credit' ? '上分申请' : '下分申请'}</b><strong>{fmt(r.amount)} 积分</strong><small>申请数字：{fmt(r.amount)} · {dateFmt(r.created_at)}</small></div><div className="review-actions"><button className="approve" disabled={!!reviewing} onClick={() => review('point', r.id, 'approved')}><Check size={15}/>同意</button><button className="reject" disabled={!!reviewing} onClick={() => review('point', r.id, 'rejected')}><X size={15}/>驳回</button></div></div>)}
                   {pendingPoint.length === 0 && <p className="empty-note">暂无待审核的上下分申请。</p>}
                 </div>
               </section>
@@ -345,7 +343,7 @@ function App() {
                 </div>
               </header>
               <nav className="lobby-side-nav" aria-label="玩家导航">
-                <button onClick={() => { setDataError(''); setPlayerView('wallet') }}><Wallet size={17}/>钱包管理</button>
+                <button onClick={() => { setDataError(''); setPlayerView('wallet') }}><Wallet size={17}/>上下分</button>
                 <button onClick={() => { setDataError(''); setPlayerView('ledger') }}><History size={17}/>积分流水</button>
                 <button onClick={() => { setDataError(''); setPlayerView('welfare') }}><Gift size={17}/>福利申请</button>
                 <button onClick={() => { setDataError(''); setPlayerView('support'); refreshSupportMessages() }}><MessageCircle size={17}/>在线客服</button>
@@ -363,8 +361,7 @@ function App() {
           ) : !isAdmin && ['wallet','ledger','welfare','support'].includes(playerView) ? (
             <PlayerTools view={playerView} setView={setPlayerView} profileName={profileName} wallet={wallet}
               pointRequests={pointRequests} welfareRequests={welfareRequests} ledger={ledger} gameRecords={gameRecords}
-              requestType={requestType} setRequestType={setRequestType} requestAmount={requestAmount} setRequestAmount={setRequestAmount}
-              requestNote={requestNote} setRequestNote={setRequestNote} welfareAmount={welfareAmount} setWelfareAmount={setWelfareAmount}
+              requestAmount={requestAmount} setRequestAmount={setRequestAmount} welfareAmount={welfareAmount} setWelfareAmount={setWelfareAmount}
               welfareNote={welfareNote} setWelfareNote={setWelfareNote} submitting={submitting}
               createPointRequest={createPointRequest} createWelfareRequest={createWelfareRequest} user={user}
               supportMessages={supportMessages} supportInput={supportInput} setSupportInput={setSupportInput}
