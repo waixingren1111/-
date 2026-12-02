@@ -378,3 +378,52 @@ button{cursor:pointer}
 .admin-support-threads>button{display:flex;flex-direction:column;gap:4px;text-align:left;border:1px solid #ead8c1;border-radius:12px;padding:10px;background:#fffdf8;color:#75452e}.admin-support-threads>button.active{border-color:#d98a38;background:#fff0d4}.admin-support-threads small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#aa896b}
 .admin-support-chat{min-width:0;overflow:hidden;border:1px solid #ead8c1;border-radius:13px;background:#2b202c}.admin-chat-messages{height:310px;min-height:240px}
 @media(max-width:620px){.player-tool-page{padding:16px 12px 32px}.player-tool-head{align-items:flex-start;flex-direction:column;gap:12px}.player-tool-head h1{font-size:25px}.support-chat-messages{min-height:270px;height:48vh;padding:12px}.admin-support-layout{grid-template-columns:1fr}.admin-support-threads{max-height:150px}.support-send{gap:6px;padding:9px}}
+
+/* 玩家大厅：采用图标的金色底与中国红文字，压缩无用留白 */
+.player-dashboard .lobby-shell.vault-lobby{
+  background:
+    radial-gradient(ellipse at 50% 0%,#fff9e7 0%,#f8e7c1 58%,#f2d69c 100%);
+  color:#c9161d;
+}
+.player-dashboard .lobby-player-header{
+  background:linear-gradient(100deg,#fff8e8,#f4d99d,#fff4dc);
+  border-bottom:2px solid #d9a63e;
+}
+.player-dashboard .lobby-player-brand b,
+.player-dashboard .lobby-player-identity,
+.player-dashboard .lobby-player-identity b{color:#c9161d}
+.player-dashboard .lobby-player-brand small{color:#a96e22}
+.player-dashboard .lobby-side-nav button{
+  border:1px solid #d8a33c;
+  background:linear-gradient(145deg,#fff9e9,#f3d99f);
+  color:#c9161d;
+  box-shadow:0 3px 10px #9a5c1618;
+}
+.player-dashboard .lobby-side-nav button:hover{
+  background:linear-gradient(145deg,#f8d77d,#eab64d);
+  color:#a90f18;
+}
+.player-dashboard .lobby-room-title h2,
+.player-dashboard .lobby-room-title span,
+.player-dashboard .lobby-footnote{color:#bd171d}
+.player-dashboard .vault-room-card{
+  border:1px solid #d7a13b;
+  background:linear-gradient(155deg,#fff9e9,#f4dfb1 80%);
+  box-shadow:0 10px 26px #8c4b1718;
+}
+.player-dashboard .vault-room-info h3,
+.player-dashboard .vault-room-info p,
+.player-dashboard .vault-room-base span{color:#b91c22}
+.player-dashboard .vault-room-base b{color:#c9161d}
+.player-dashboard .vault-room-info>button{
+  border:1px solid #c9161d;
+  background:linear-gradient(180deg,#e52b26,#bd101b);
+  color:#fff4d5;
+  box-shadow:0 4px 0 #8e1119;
+}
+.player-dashboard .lobby-room-title{margin-top:20px}
+.player-dashboard .vault-lobby .lobby-player-header{padding-top:12px;padding-bottom:12px}
+@media(max-width:620px){
+  .player-dashboard .lobby-player-header{gap:8px}
+  .player-dashboard .lobby-room-title{margin-top:14px}
+}
