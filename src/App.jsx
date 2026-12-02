@@ -351,7 +351,6 @@ function App() {
                 <button onClick={() => { setDataError(''); setPlayerView('support'); refreshSupportMessages() }}><MessageCircle size={17}/>在线客服</button>
                 <button className="lobby-exit" onClick={signOut}><LogOut size={16}/>退出</button>
               </nav>
-              <div className="vault-welcome"><span className="eyebrow">THE DREAM TREASURE VAULT</span><h1>欢迎来到游戏大厅</h1><p>选择主题房间，开启你的幸运之旅</p></div>
               <div className="lobby-room-title vault-room-title"><h2>游戏大厅</h2><span>独立主题房间 · 3D 仿真场景</span></div>
               <LobbyScene rooms={[
                 {id:'beginner',label:'初级宝库',base:10,desc:'轻松体验 · 入门之选',tone:'jade',accent:'#e8bd68'},
