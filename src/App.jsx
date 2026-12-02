@@ -398,7 +398,7 @@ function App() {
   return (
     <main className="login-shell">
       <div className="top-art" aria-hidden="true"><span /><span /><span /></div>
-      <section className="brand"><TreasureMark/><h1>押宝</h1><div className="brand-swish"/><p>好运开启 · 欢乐每一刻</p></section>
+      <section className="brand"><TreasureMark/><h1>押宝</h1><div className="brand-swish"/><p>欢迎加入 · 传统娱乐</p></section>
       <form className="auth-form" onSubmit={submit}>
         <label className="field"><UserRound size={23}/><input value={username} onChange={(e)=>setUsername(e.target.value)} placeholder="请输入用户名" autoComplete="username" required minLength={3} maxLength={20} pattern="[A-Za-z0-9_-]{3,20}"/></label>
         <label className="field"><LockKeyhole size={23}/><input type={showPassword?'text':'password'} value={password} onChange={(e)=>setPassword(e.target.value)} placeholder="请输入密码" autoComplete={mode==='login'?'current-password':'new-password'} required minLength={8}/><button className="visibility" type="button" onClick={()=>setShowPassword(!showPassword)} aria-label={showPassword?'隐藏密码':'显示密码'}>{showPassword?<Eye size={22}/>:<EyeOff size={22}/>}</button></label>
