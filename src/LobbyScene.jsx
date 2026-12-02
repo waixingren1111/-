@@ -4,23 +4,23 @@ import { Float, Sparkles } from '@react-three/drei'
 function RoomInterior({ accent }) {
   return (
     <>
-      <color attach="background" args={['#241722']} />
-      <fog attach="fog" args={['#241722', 9, 19]} />
+      <color attach="background" args={['#4a1722']} />
+      <fog attach="fog" args={['#4a1722', 9, 19]} />
       <ambientLight intensity={0.8} />
-      <hemisphereLight args={['#f7d9a0', '#321c24', 1.1]} />
+      <hemisphereLight args={['#ffe2a0', '#4b1722', 1.2]} />
       <spotLight position={[0, 7, 3]} angle={0.62} penumbra={0.55} intensity={95} color={accent} castShadow />
       <pointLight position={[0, 3, -2]} intensity={22} distance={10} color={accent} />
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
         <planeGeometry args={[10, 9]} />
-        <meshStandardMaterial color="#63352d" metalness={0.55} roughness={0.32} />
+        <meshStandardMaterial color="#8a342c" metalness={0.55} roughness={0.32} />
       </mesh>
       <mesh position={[0, 2.25, -4.35]} receiveShadow>
         <boxGeometry args={[10, 4.5, 0.25]} />
-        <meshStandardMaterial color="#49282b" metalness={0.35} roughness={0.58} />
+        <meshStandardMaterial color="#5d1c27" metalness={0.35} roughness={0.58} />
       </mesh>
       <mesh position={[-4.85, 2.2, 0]} rotation={[0, Math.PI / 2, 0]}>
         <boxGeometry args={[8.7, 4.4, 0.25]} />
-        <meshStandardMaterial color="#3c222c" metalness={0.3} roughness={0.62} />
+        <meshStandardMaterial color="#6c2029" metalness={0.3} roughness={0.62} />
       </mesh>
       <mesh position={[4.85, 2.2, 0]} rotation={[0, Math.PI / 2, 0]}>
         <boxGeometry args={[8.7, 4.4, 0.25]} />
@@ -59,7 +59,7 @@ function RoomInterior({ accent }) {
         </mesh>
         <mesh position={[0, 0.64, 0]}>
           <cylinderGeometry args={[1.08, 1.18, 0.1, 48]} />
-          <meshStandardMaterial color="#8b4a31" metalness={0.7} roughness={0.25} />
+          <meshStandardMaterial color="#a7442c" metalness={0.7} roughness={0.25} />
         </mesh>
         <mesh position={[0, 0.9, 0]} castShadow>
           <dodecahedronGeometry args={[0.28, 0]} />
