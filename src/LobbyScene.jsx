@@ -89,9 +89,6 @@ export default function LobbyScene({ rooms, onEnter }) {
             <span className="vault-room-scene-label">3D 实景空间</span>
           </div>
           <div className="vault-room-info">
-            <span className="vault-room-kicker">TREASURE ROOM</span>
-            <h3>{room.label}</h3>
-            <p>{room.desc}</p>
             <div className="vault-room-base"><span>底分起押</span><b>{room.base}</b><span>积分</span></div>
             <button onClick={() => onEnter(room)}>进入房间 <span>↗</span></button>
           </div>
