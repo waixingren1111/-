@@ -48,6 +48,7 @@ function App() {
   const [allGames, setAllGames] = useState([])
   const [allRake, setAllRake] = useState([])
   const [requestAmount, setRequestAmount] = useState('')
+  const [requestType, setRequestType] = useState('credit')
   const [welfareAmount, setWelfareAmount] = useState('')
   const [welfareNote, setWelfareNote] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -165,7 +166,7 @@ function App() {
     setSubmitting(true); setDataError('')
     try {
       const { error } = await supabase.from('point_requests').insert({
-        user_id: user.id, request_type: 'credit', amount, note: null, status: 'pending',
+        user_id: user.id, request_type: requestType, amount, note: null, status: 'pending',
       })
       if (error) throw error
       setRequestAmount('')
@@ -361,7 +362,7 @@ function App() {
           ) : !isAdmin && ['wallet','ledger','welfare','support'].includes(playerView) ? (
             <PlayerTools view={playerView} setView={setPlayerView} profileName={profileName} wallet={wallet}
               pointRequests={pointRequests} welfareRequests={welfareRequests} ledger={ledger} gameRecords={gameRecords}
-              requestAmount={requestAmount} setRequestAmount={setRequestAmount} welfareAmount={welfareAmount} setWelfareAmount={setWelfareAmount}
+              requestAmount={requestAmount} setRequestAmount={setRequestAmount} requestType={requestType} setRequestType={setRequestType} wallet={wallet} welfareAmount={welfareAmount} setWelfareAmount={setWelfareAmount}
               welfareNote={welfareNote} setWelfareNote={setWelfareNote} submitting={submitting}
               createPointRequest={createPointRequest} createWelfareRequest={createWelfareRequest} user={user}
               supportMessages={supportMessages} supportInput={supportInput} setSupportInput={setSupportInput}
