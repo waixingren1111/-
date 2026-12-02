@@ -229,8 +229,8 @@ function Scene({phase,resetKey,side,round,startElapsed=0}) {
    <MythicSanctuary/>
    <Table/>
    <RigidBody type="fixed" colliders={false}><CuboidCollider args={[3.4,.08,2.15]} position={[0,-.02,0]}/></RigidBody>
-   <Coin key={'coin1-'+resetKey} position={[-.48,.17,.05]} active={phase==='spin'||phase==='reach'||phase==='lift'||phase==='cover'||phase==='done'} visible={phase==='revealed'} delay={0} roundKey={resetKey} result={phase==='revealed'?round?.coin_one:null} startElapsed={startElapsed} seed={roundSeed+1}/>
-   <Coin key={'coin2-'+resetKey} position={[.48,.17,.05]} active={phase==='spin'||phase==='reach'||phase==='lift'||phase==='cover'||phase==='done'} visible={phase==='revealed'} delay={1.05} roundKey={resetKey} result={phase==='revealed'?round?.coin_two:null} startElapsed={startElapsed} seed={roundSeed+2}/>
+   <Coin key={'coin1-'+resetKey} position={[-.48,.17,.05]} active={phase==='spin'||phase==='reach'||phase==='lift'||phase==='cover'||phase==='done'} visible={!['cover','betting','uncover'].includes(phase)} delay={0} roundKey={resetKey} result={phase==='revealed'?round?.coin_one:null} startElapsed={startElapsed} seed={roundSeed+1}/>
+   <Coin key={'coin2-'+resetKey} position={[.48,.17,.05]} active={phase==='spin'||phase==='reach'||phase==='lift'||phase==='cover'||phase==='done'} visible={!['cover','betting','uncover'].includes(phase)} delay={1.05} roundKey={resetKey} result={phase==='revealed'?round?.coin_two:null} startElapsed={startElapsed} seed={roundSeed+2}/>
    <Operator phase={phase} side="front"/>
    <Bowl phase={phase} handSide={1}/>
   </Physics>
