@@ -21,7 +21,7 @@ export default function PlayerTools(props) {
     </section>
   </section>
   if (view === 'wallet') return <section className="player-tool-page">
-    <div className="player-tool-head"><div><span>PLAYER POINTS</span><h1>上下分</h1><p>当前剩余积分：<b>{fmt(wallet?.balance ?? 0)}</b> · 提交后由管理员审核</p></div></div>
+    <div className="player-tool-head">{back}<div><span>PLAYER POINTS</span><h1>上下分</h1><p>当前剩余积分：<b>{fmt(wallet?.balance ?? 0)}</b> · 提交后由管理员审核</p></div></div>
     <section className="panel"><div className="panel-heading"><h2><Wallet size={19}/>积分申请</h2></div>
       <div className="request-form">
         <div className="bet-options">
