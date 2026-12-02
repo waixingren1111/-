@@ -8,7 +8,20 @@ import { supabase } from './lib/supabase'
 const SIDE_ANGLE={front:0,right:Math.PI/2,back:Math.PI,left:-Math.PI/2}
 const SKIN='#b77d61', COAT='#f0eee8'
 
-function playWoodCue(kind='tap') {
+// 用户确认的服务端硬币组合映射：0=正面，1=反面。
+// 仅用于开奖画面的名称/灯光/音效，不参与或改写 Supabase 的通/淦结算。
+export const COIN_RESULT_LABELS = Object.freeze({
+ '00': '红口',
+ '01': '黑棒',
+ '10': '加光',
+ '11': '拐子',
+})
+export const getCoinResultLabel = (round) => {
+ if (![0,1].includes(round?.coin_one) || ![0,1].includes(round?.coin_two)) return null
+ return COIN_RESULT_LABELS[`${round.coin_one}${round.coin_two}`]
+}
+
+function playWoodCue(kind='tap', comboKey='') {
  if(typeof window==='undefined')return
  const AudioCtx=window.AudioContext||window.webkitAudioContext
  if(!AudioCtx)return
@@ -18,8 +31,9 @@ function playWoodCue(kind='tap') {
   const now=ctx.currentTime
   const osc=ctx.createOscillator(), gain=ctx.createGain()
   osc.type=kind==='reveal'?'triangle':'sine'
-  osc.frequency.setValueAtTime(kind==='reveal'?155:kind==='place'?105:kind==='shake'?230:180,now)
-  osc.frequency.exponentialRampToValueAtTime(kind==='reveal'?68:75,now+.16)
+  const resultTone={'00':760,'01':245,'10':540,'11':620}[comboKey]
+  osc.frequency.setValueAtTime(kind==='result'?(resultTone||520):kind==='reveal'?155:kind==='place'?105:kind==='shake'?230:180,now)
+  osc.frequency.exponentialRampToValueAtTime(kind==='result'?(resultTone||520)*.72:kind==='reveal'?68:75,now+.16)
   gain.gain.setValueAtTime(kind==='reveal'?.0001:.0001,now)
   gain.gain.exponentialRampToValueAtTime(kind==='reveal'?.16:.075,now+.012)
   gain.gain.exponentialRampToValueAtTime(.0001,now+(kind==='reveal'?.42:.19))
@@ -265,6 +279,15 @@ export default function GameTable({room,onBack,onSettled,initialBalance=0}) {
   }
  },[phase,round?.round_id])
 
+ // 揭宝音调按服务器硬币组合变化；只在揭宝阶段播放一次。
+ const resultCueRound = useRef(null)
+ useEffect(()=>{
+  if(phase!=='revealed'||!round?.round_id||resultCueRound.current===round.round_id)return
+  resultCueRound.current=round.round_id
+  const key=`${round.coin_one}${round.coin_two}`
+  if(COIN_RESULT_LABELS[key])playWoodCue('result',key)
+ },[phase,round?.round_id,round?.coin_one,round?.coin_two])
+
  // Host dialogue: captions remain visible even if the device has no Chinese TTS voice.
  useEffect(()=>{
   if(typeof window==='undefined'||!window.speechSynthesis||typeof window.SpeechSynthesisUtterance==='undefined')return
@@ -447,6 +470,7 @@ export default function GameTable({room,onBack,onSettled,initialBalance=0}) {
   revealed:'本房间统一开奖结果已揭晓'
  }
  const outcomeLabel=round?.outcome==='tong'?'通':'淦'
+ const coinResultLabel=getCoinResultLabel(round)
  const won=myBet&&myBet.choice===round?.outcome
  const personalNet=Number(myBet?.net_result||0)
  const isActive=['spin','reach','lift','cover','uncover'].includes(phase)
@@ -459,7 +483,7 @@ export default function GameTable({room,onBack,onSettled,initialBalance=0}) {
   </header>
   <div className="game-stage">
    <Scene phase={phase} resetKey={run} side={side} round={round} startElapsed={animationElapsed}/>
-   <div className="host-dialogue" aria-live="polite">{phase==='ready'?'宝官已就位，请看宝。':phase==='spin'?'宝官正在摇宝，请盯紧宝壳。':phase==='betting'?'宝壳已扣稳，请确认下注。':phase==='uncover'?'宝官稍作停顿，准备揭宝。':phase==='revealed'?'宝已揭开，结果以本局系统记录为准。':'宝官正在放宝，请稍候。'}</div>
+   <div className="host-dialogue" aria-live="polite">{phase==='ready'?'宝官已就位，请看宝。':phase==='spin'?'宝官正在摇宝，请盯紧宝壳。':phase==='betting'?'宝壳已扣稳，请确认下注。':phase==='uncover'?'宝官稍作停顿，准备揭宝。':phase==='revealed'?(coinResultLabel?`宝心已开：${coinResultLabel}`:'宝已揭开，结果以本局系统记录为准。'):'宝官正在放宝，请稍候。'}</div>
    <div className="stage-caption"><span className="stage-dot"/>{phaseText[phase]}</div>
   </div>
   <div className="game-controls">
@@ -499,7 +523,7 @@ export default function GameTable({room,onBack,onSettled,initialBalance=0}) {
     <small>{secondsLeft>5?'最后5秒前可取消，取消后积分立即退回。':'最后5秒锁定，不能再取消。'}</small>
     {secondsLeft>5&&<button className="room-back" onClick={cancelBet} disabled={betBusy}>取消本次下注并退回积分</button>}
    </div>:<div className="bet-result">
-    <b>本房间开奖结果：{outcomeLabel}</b>
+    <b>本房间开奖结果：{outcomeLabel}{coinResultLabel?` · ${coinResultLabel}`:''}</b>
     <span>服务器硬币组合：{round?.coin_one===0?'正面':'反面'} / {round?.coin_two===0?'正面':'反面'}</span>
     <small>本局组合编号：{String(round?.coin_one)+String(round?.coin_two)} · 仅展示服务器返回值</small>
     {myBet?<><strong className={personalNet>=0?'positive':'negative'}>{personalNet>0?'+':''}{personalNet.toLocaleString('zh-CN')} 分</strong>
