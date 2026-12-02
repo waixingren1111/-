@@ -76,7 +76,7 @@ function Bowl({phase,handSide}) {
   if(['cover','done','betting'].includes(phase))target=centre
   if(phase==='uncover'||phase==='revealed')target=lifted
   ref.current.position.lerp(target,1-Math.exp(-dt*(phase==='cover'?11:phase==='uncover'?3.4:4.2)))
-  const tilt=phase==='cover'?0:phase==='uncover'?.10:0
+  const tilt=phase==='cover'||phase==='betting'?0:phase==='uncover'?.10:0
   ref.current.rotation.z=THREE.MathUtils.damp(ref.current.rotation.z,tilt,3,dt)
  })
  return <group ref={ref} position={[.70,.66,-2.01]}>
@@ -88,11 +88,11 @@ function Bowl({phase,handSide}) {
 
 function Operator({phase,side}) {
  const torso=useRef(),head=useRef(),rightUpper=useRef(),rightLower=useRef(),rightHand=useRef(),leftUpper=useRef(),body=useRef()
- const grip=phase==='reach'||phase==='lift'||phase==='cover'||phase==='done'
+ const grip=phase==='reach'||phase==='lift'||phase==='cover'||phase==='done'||phase==='betting'
  useFrame((state,dt)=>{
   const t=state.clock.elapsedTime
-  if(torso.current){torso.current.position.y=1.18+Math.sin(t*1.4)*.018;torso.current.rotation.x=THREE.MathUtils.damp(torso.current.rotation.x,phase==='cover'?-.09:0,3,dt)}
-  if(head.current){head.current.rotation.y=Math.sin(t*.48)*.08;head.current.rotation.x=THREE.MathUtils.damp(head.current.rotation.x,phase==='cover'?.12:0,2,dt)}
+  if(torso.current){torso.current.position.y=1.18+Math.sin(t*1.4)*.018;torso.current.rotation.x=THREE.MathUtils.damp(torso.current.rotation.x,phase==='cover'||phase==='betting'?-.09:0,3,dt)}
+  if(head.current){head.current.rotation.y=Math.sin(t*.48)*.08;head.current.rotation.x=THREE.MathUtils.damp(head.current.rotation.x,phase==='cover'||phase==='betting'?.12:0,2,dt)}
   if(rightUpper.current){rightUpper.current.rotation.z=THREE.MathUtils.damp(rightUpper.current.rotation.z,grip?-.95:phase==='spin'?-.25:-.08,3,dt);rightUpper.current.rotation.x=THREE.MathUtils.damp(rightUpper.current.rotation.x,grip?-.35:0,3,dt)}
   if(rightLower.current){rightLower.current.rotation.z=THREE.MathUtils.damp(rightLower.current.rotation.z,grip?-.48:0,4,dt);rightLower.current.rotation.x=THREE.MathUtils.damp(rightLower.current.rotation.x,grip?-.4:0,4,dt)}
   if(rightHand.current){rightHand.current.rotation.x=THREE.MathUtils.damp(rightHand.current.rotation.x,grip?-Math.PI/2:0,4,dt)}
@@ -174,10 +174,10 @@ function CameraMotion({phase}) {
  useFrame((_,dt)=>{
   // Begin from the player's seat, push in for the two spinning coins,
   // then pull back to the full table before betting and the reveal.
-  const close=phase==='spin'
+  const close=phase==='spin'||phase==='reach'
   const target=new THREE.Vector3(0,close?.58:.92,close?-.02:0)
   const offset=camera.position.clone().sub(new THREE.Vector3(0,.9,0))
-  const desired=close?4.65:9.7
+  const desired=close?(phase==='spin'?4.35:5.2):9.7
   offset.setLength(THREE.MathUtils.damp(offset.length(),desired,close?4.2:3.2,dt))
   camera.position.lerp(target.clone().add(offset),1-Math.exp(-dt*3.2))
   camera.lookAt(target)
@@ -200,8 +200,8 @@ function Scene({phase,resetKey,side,round,startElapsed=0}) {
    <MythicSanctuary/>
    <Table/>
    <RigidBody type="fixed" colliders={false}><CuboidCollider args={[3.4,.08,2.15]} position={[0,-.02,0]}/></RigidBody>
-   <Coin key={'coin1-'+resetKey} position={[-.48,.17,.05]} active={phase==='spin'||phase==='reach'||phase==='lift'||phase==='cover'||phase==='done'} delay={0} roundKey={resetKey} result={phase==='uncover'||phase==='revealed'?round?.coin_one:null} startElapsed={startElapsed} seed={roundSeed+1}/>
-   <Coin key={'coin2-'+resetKey} position={[.48,.17,.05]} active={phase==='spin'||phase==='reach'||phase==='lift'||phase==='cover'||phase==='done'} delay={1.05} roundKey={resetKey} result={phase==='uncover'||phase==='revealed'?round?.coin_two:null} startElapsed={startElapsed} seed={roundSeed+2}/>
+   <Coin key={'coin1-'+resetKey} position={[-.48,.17,.05]} active={phase==='spin'||phase==='reach'||phase==='lift'||phase==='cover'||phase==='done'} visible={!['cover','betting'].includes(phase)} delay={0} roundKey={resetKey} result={phase==='uncover'||phase==='revealed'?round?.coin_one:null} startElapsed={startElapsed} seed={roundSeed+1}/>
+   <Coin key={'coin2-'+resetKey} position={[.48,.17,.05]} active={phase==='spin'||phase==='reach'||phase==='lift'||phase==='cover'||phase==='done'} visible={!['cover','betting'].includes(phase)} delay={1.05} roundKey={resetKey} result={phase==='uncover'||phase==='revealed'?round?.coin_two:null} startElapsed={startElapsed} seed={roundSeed+2}/>
    <Operator phase={phase} side="front"/>
    <Bowl phase={phase} handSide={1}/>
   </Physics>
