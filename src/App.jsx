@@ -320,6 +320,18 @@ function App() {
                   {allGames.length === 0 && <tr><td colSpan="5" className="empty-cell">暂无游戏记录；游戏结算功能接入后会自动显示。</td></tr>}
                 </tbody></table></div>
               </section>
+              <section className="panel admin-support-panel">
+                <div className="panel-heading"><h2><MessageCircle size={19}/>在线客服消息</h2><span>{supportMessages.length} 条消息</span></div>
+                <div className="admin-support-layout">
+                  <div className="admin-support-threads">
+                    {[...new Set(supportMessages.map(m => m.user_id))].map(uid => { const latest = supportMessages.filter(m => m.user_id === uid).slice(-1)[0]; return <button key={uid} className={supportTarget === uid ? 'active' : ''} onClick={() => setSupportTarget(uid)}><b>{adminNames[uid] || '玩家'}</b><small>{latest?.body || '暂无消息'}</small></button> })}
+                    {!supportMessages.length && <p className="empty-note">暂无玩家客服消息。</p>}
+                  </div>
+                  <div className="admin-support-chat">
+                    {supportTarget ? <><div className="support-chat-messages admin-chat-messages">{supportMessages.filter(m => m.user_id === supportTarget).map(m => <div key={m.id} className={m.sender_id === supportTarget ? 'support-message theirs' : 'support-message mine'}><span>{m.sender_id === supportTarget ? (adminNames[supportTarget] || '玩家') : '管理员'}</span><p>{m.body}</p><small>{dateFmt(m.created_at)}</small></div>)}</div><form className="support-send" onSubmit={e => sendSupportMessage(e, supportTarget)}><input value={supportInput} onChange={e => setSupportInput(e.target.value)} maxLength={2000} placeholder="回复该玩家…" required/><button disabled={supportSending || !supportInput.trim()}><Send size={17}/>回复</button></form></> : <div className="support-empty"><MessageCircle size={28}/><b>选择一位玩家</b><span>查看对话并发送管理员回复。</span></div>}
+                  </div>
+                </div>
+              </section>
             </>
           ) : !isAdmin && playerView === 'room' && selectedRoom ? (
             <GameTable room={selectedRoom} initialBalance={wallet?.balance ?? 0} onSettled={loadDashboard} onBack={() => { loadDashboard(); setSelectedRoom(null); setPlayerView('lobby') }} />
